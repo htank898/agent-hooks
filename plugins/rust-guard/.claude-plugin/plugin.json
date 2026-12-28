@@ -2,6 +2,7 @@
   "name": "rust-guard",
   "version": "0.1.0",
   "description": "Hooks that enforce secure, readable Rust deterministically, with no model in the loop",
+  "license": "MIT",
   "author": {
     "name": "Harrison"
   },
