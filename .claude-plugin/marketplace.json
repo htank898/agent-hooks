@@ -16,6 +16,11 @@
       "description": "Hooks that enforce secure Python deterministically"
     },
     {
+      "name": "auto-lint",
+      "source": "./plugins/auto-lint",
+      "description": "Hooks that run each language's own formatter and linter whenever Claude finishes"
+    },
+    {
       "name": "citation-guard",
       "source": "./plugins/citation-guard",
       "description": "Hooks that block research claims unless they are direct quotes from a primary source in your library"

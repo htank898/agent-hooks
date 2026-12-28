@@ -10,6 +10,7 @@ The coding plugins use linters, patterns and registry lookups, and call no model
 | --- | --- |
 | [rust-guard](plugins/rust-guard/README.md) | Rust |
 | [python-guard](plugins/python-guard/README.md) | Python |
+| [auto-lint](plugins/auto-lint/README.md) | JavaScript, TypeScript, Go, Python, Rust, Ruby, PHP, shell and C/C++, through their own linters |
 | [citation-guard](plugins/citation-guard/README.md) | Research and essays in verified direct quotes |
 
 ## Command line tools
@@ -25,5 +26,6 @@ This one comes with a skill, and also runs without Claude Code's plugin system.
     /plugin marketplace add htank898/context-engineering-tools
     /plugin install rust-guard@context-engineering-tools
     /plugin install python-guard@context-engineering-tools
+    /plugin install auto-lint@context-engineering-tools
     /plugin install citation-guard@context-engineering-tools
     /plugin install recursive-research@context-engineering-tools

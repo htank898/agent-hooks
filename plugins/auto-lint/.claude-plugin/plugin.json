@@ -1,0 +1,15 @@
+{
+  "name": "auto-lint",
+  "version": "0.1.0",
+  "description": "Runs each language's own formatter and linter whenever Claude finishes, with no model in the loop",
+  "license": "MIT",
+  "author": {
+    "name": "Harrison"
+  },
+  "keywords": [
+    "lint",
+    "format",
+    "hooks",
+    "code-quality"
+  ]
+}
