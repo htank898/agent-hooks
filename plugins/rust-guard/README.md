@@ -4,8 +4,8 @@ Claude Code hooks that hold an agent to secure, readable Rust. Every check is a 
 
 ## Install
 
-    /plugin marketplace add htank898/agent-hooks
-    /plugin install rust-guard@agent-hooks
+    /plugin marketplace add htank898/context-engineering-tools
+    /plugin install rust-guard@context-engineering-tools
 
 To try it from a local copy: `claude --plugin-dir ./plugins/rust-guard`
 

@@ -36,7 +36,7 @@ A small helper, `source_hook.py`, saves the real text of each accepted page afte
 
 Needs Python 3.9 or later, and Claude Code 2.1.295 or later. PDFs also need `pdftotext` (from poppler).
 
-1. Install the plugin: `/plugin marketplace add htank898/agent-hooks`, then `/plugin install citation-guard@agent-hooks`.
+1. Install the plugin: `/plugin marketplace add htank898/context-engineering-tools`, then `/plugin install citation-guard@context-engineering-tools`.
 2. Copy `library-starter/` into your project and rename it `library`. Put accepted files in it, and list accepted web pages in `library/accepted.txt`. An address ending in `/` accepts every page below it. The addresses there now are examples.
 
 The third hook starts Claude itself, so Claude Code must be signed in on that computer. If you use an API key instead of signing in, check that hooks can see it.
