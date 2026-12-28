@@ -18,7 +18,7 @@ This one comes with a skill, and also runs without Claude Code's plugin system.
 
 | Plugin | For |
 | --- | --- |
-| [recursive-research](plugins/recursive-research/README.md) | Making any folder readable by agents, with a README at every level |
+| [recursive-research](plugins/recursive-research/README.md) | Making any folder readable by agents, with a README at every level or an always current Markdown-only `.context` folder |
 
 ## Install
 

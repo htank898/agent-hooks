@@ -3,7 +3,9 @@
 Makes any folder readable by agents. It starts at the deepest folders and works up, and leaves two things behind:
 
 - **A README at every level**, with a summary, directions for where to look, a table of the files, and a map of the folders beneath.
-- **A Markdown copy of every document.** `Lease.docx` gets a `Lease.docx.md` beside it. The original is never changed.
+- **A Markdown copy of every document.** `Lease.docx` gets a `Lease.docx.md`. The original is never changed.
+
+They go beside the originals, or with `--context` into one Markdown-only [`.context` folder](#the-context-folder) that ordinary code keeps up to date.
 
 ## Run it
 
@@ -13,15 +15,38 @@ You need [uv](https://docs.astral.sh/uv/) and a signed-in [Claude Code](https://
 
     recursive-research ~/Documents/Bakery --plan    # what it would cover. Changes nothing
     recursive-research ~/Documents/Bakery           # do it, or bring it up to date
+    recursive-research ~/Documents/Bakery --context # the same, but in a separate .context folder
+    recursive-research ~/Documents/Bakery --sync    # update copies, tables and links. Never calls Claude
     recursive-research ~/Documents/Bakery --check   # is it up to date? Exits with 1 if not. Never calls Claude
     recursive-research ~/Documents/Bakery --clean   # remove everything it wrote
 
 `--model` picks the model (default `haiku`), `--jobs` the number of sessions at a time (default 4), and `--fresh` writes every README again.
 
-Or install the plugin, which holds the same command and a skill that tells Claude when and how to use it:
+Or install the plugin, which holds the same command, a skill that tells Claude when and how to use it, and the hooks described below:
 
     /plugin marketplace add htank898/context-engineering-tools
     /plugin install recursive-research@context-engineering-tools
+
+## The context folder
+
+`--context` leaves the originals' folders untouched. Every README and copy goes into `.context`, in the same layout as the originals, and text files such as `.csv` and `.txt` are copied too. An agent still works in the original folder, but reads the Markdown. The choice is remembered, so later runs need no flag.
+
+**Keeping it current.** `--sync` follows new, changed, moved and deleted files without Claude. It marks descriptions that are out of date, and a normal run has Claude rewrite those. Files whose size and time are unchanged are not opened again.
+
+With the plugin installed, hooks do this in Claude Code. They act only in folders where you have run the command with a context folder on this computer:
+
+| When | What happens |
+| --- | --- |
+| A session starts in the folder | `--sync` runs, and Claude is told to read `.context` first |
+| Claude opens a Word, Excel, PowerPoint or PDF file | It is sent to the copy, which is updated first if the file changed. Asking for named pages of a PDF still works |
+| Claude opens a copy | It is updated first if the original changed |
+| Claude edits a copy | Blocked, and pointed to the original |
+
+Shell commands are not checked, so a script can still open an original or change a copy.
+
+**SharePoint, OneDrive and other synced folders.** OneDrive does not document any rule that skips names starting with a dot, and only an administrator can exclude a folder by name, with a [Windows policy](https://learn.microsoft.com/en-us/sharepoint/use-group-policy). So in a folder synced by OneDrive, SharePoint, iCloud Drive, Dropbox or Google Drive, the context folder is always used and is kept outside, in `~/.recursive-research`, where nothing uploads it. To share it with everyone who has the library, start with `--share-context`, which puts `.context` inside.
+
+Files that are only in the cloud are listed, but not read, because reading would download them. `--download` reads them too. Afterwards they can go back to the cloud, and the copies stay valid until the file changes.
 
 ## How it works
 
@@ -30,7 +55,7 @@ Ordinary code decides the order, copies the documents, builds the tables and lin
 1. Folders are grouped by depth. A level starts only when the level below it is finished.
 2. Each folder gets its own headless session with an empty context. It sees that folder's files, and the finished notes of the folders directly beneath, never their files. A folder with a lot in it is split across several sessions.
 3. The answer must describe every file and may only point at paths that exist. Otherwise it goes back, up to twice. Whatever is still wrong is left out and reported.
-4. Answers are kept in `.recursive-research/`. On the next run, only folders whose contents or notes from below changed get a new session. Commit that folder if you share the tree.
+4. Answers are kept in a `.recursive-research` folder next to the output. On the next run, only folders whose contents or notes from below changed get a new session. Commit that folder if you share the tree.
 
 A README that a person wrote is kept as it is, with the guide added below it between two marker lines.
 
