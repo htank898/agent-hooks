@@ -170,10 +170,9 @@ class Run:
 
 
 def _paths(folder, prefix=""):
-    """Every path in the tree under folder that a README may point at."""
+    """Every path under folder that Claude may give directions to. Files that were not read are only in the tables."""
     found = set()
-    for file in folder.files:
-        found |= {prefix + file.name, prefix + file.best.name}
+    found |= {prefix + file.best.name for file in folder.files if not file.note}
     for below in folder.folders:
         path = f"{prefix}{below.name}/"
         found |= {path} | _paths(below, path)
@@ -221,7 +220,7 @@ def _prompt(folder, shown, unread, groups, answers):
     if unread or groups:
         lines = [f"- {f.name}: {f.note}" for f in unread] + [f"- {n} {suffix} files" for suffix, n in groups.items()]
         parts.append("OTHER FILES, contents not shown (do not list them under files)\n\n" + "\n".join(lines))
-    paths = [f.best.name for f in folder.files if f.kind != "binary" or f in unread]
+    paths = [f.best.name for f in folder.files if not f.note]
     if folder.folders:
         # With very many folders beneath, drop detail from all of them rather than leave some out.
         for detail in (2, 1, 0):

@@ -13,6 +13,7 @@ Rules:
 - Say only what the material shows. If a file's content is not shown, do not guess what is in it.
 - Be specific: name the subjects, people, projects, dates and terms an agent would search for. Skip praise and filler.
 - When files are versions of each other or disagree, say so, and say which is newest only if the material shows it.
+- Documents are shown as their text. Describe the document itself. Do not mention copies, conversion or this tool.
 - Never repeat passwords, keys or tokens.
 
 Fields:

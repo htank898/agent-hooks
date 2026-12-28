@@ -45,8 +45,10 @@ def is_edited(copy):
 
 
 def body(copy):
+    """The document's own contents, without the lines that say it is a copy."""
     text = files.read(copy)
-    return text[MARK.match(text).end():]
+    text = text[MARK.match(text).end():]
+    return text.split("\n\n", 1)[-1] if text.startswith("> Readable copy of ") else text
 
 
 def write_copy(source, copy, source_digest):
@@ -137,6 +139,14 @@ def _paragraphs(root):
 
     def visit(node, parts):
         tag = node.tag.rsplit("}", 1)[-1]
+        if tag == "comment":  # Word: say who wrote it
+            before = len(found)
+            for child in node:
+                visit(child, parts)
+            author = next((v for k, v in node.attrib.items() if k.endswith("}author") and v), "")
+            if author:
+                found[before:] = [f"{text} ({author})" for text in found[before:]]
+            return
         if tag == "p":
             own = []
             for child in node:
@@ -168,9 +178,9 @@ def _unread_pages(path):
                 empty.append(number)
             page.close()
     if total and len(empty) == total:
-        raise ConvertError("has no text layer, so it is probably a scan that needs OCR")
+        raise ConvertError("has no text in it. It may be a scan that needs OCR, or blank")
     if empty:
-        return f"> Pages with no text to copy, probably scans or pictures: {', '.join(map(str, empty))}.\n\n"
+        return "".join(f"> Page {n} has no text to copy. It may be a scan, a picture or blank.\n" for n in empty) + "\n"
     return ""
 
 

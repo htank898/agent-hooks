@@ -101,7 +101,7 @@ class RunTest(unittest.TestCase):
         self.run_it()
         lease = self.read("shops/maplewood/lease/Lease draft 2.docx.md")
         for words in ["# Lease for 12 Elm Street", "3,400 dollars a month", "| 2027 | 3,400 |",
-                      "Header: DRAFT 2, not signed", "Comment: Landlord asked for 120 days"]:
+                      "Header: DRAFT 2, not signed", "Comment: Landlord asked for 120 days (Priya)"]:
             self.assertIn(words, lease)
         self.assertNotIn("Body:", lease)
         budget = self.read("shops/maplewood/budget.xlsx.md")
@@ -113,12 +113,12 @@ class RunTest(unittest.TestCase):
         self.assertNotIn("Text outside", pitch)
         quote = self.read("suppliers/oven quote.pdf.md")
         self.assertIn("14,200 dollars", quote)
-        self.assertIn("no text to copy, probably scans or pictures: 2.", quote)
+        self.assertIn("Page 2 has no text to copy", quote)
 
     def test_unreadable_and_secret_files(self):
         self.run_it()
         page = self.read("suppliers/README.md")
-        self.assertRegex(page, r"scan\.pdf\) \| Not read. The file has no text layer.*OCR")
+        self.assertRegex(page, r"scan\.pdf\) \| Not read. The file has no text in it.*OCR")
         self.assertRegex(page, r"broken\.docx\) \| Not read. The file could not be opened")
         self.assertIn("suppliers/broken.docx", self.out)
         self.assertRegex(self.read("shops/maplewood/permits/README.md"), "credentials.key.*not read")
@@ -126,6 +126,10 @@ class RunTest(unittest.TestCase):
         self.assertNotIn("s3cr3t", sent)
         self.assertNotIn("TOKEN=abc", sent)
         self.assertNotIn("node_modules", sent)
+        self.assertNotIn("Readable copy of", sent)
+        for page in self.root.rglob("README.md"):
+            directions = page.read_text().split("## Where to look")[1].split("\n## ")[0]
+            self.assertNotRegex(directions, "scan.pdf|broken.docx|api_credentials|front.jpg")
 
     def test_second_run_asks_only_for_what_changed(self):
         self.run_it()
