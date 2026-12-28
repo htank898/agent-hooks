@@ -2,6 +2,7 @@
   "name": "citation-guard",
   "version": "0.2.0",
   "description": "Hooks that block research claims that are not direct quotes from a primary source in your library",
+  "license": "MIT",
   "author": {
     "name": "Harrison"
   },
