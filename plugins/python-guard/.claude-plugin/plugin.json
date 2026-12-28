@@ -6,7 +6,6 @@
     "name": "Harrison"
   },
   "keywords": ["python", "security", "hooks", "ruff"],
-  "license": "MIT",
   "network": {
     "hosts": ["pypi.org"]
   }
