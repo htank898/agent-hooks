@@ -1,4 +1,6 @@
 """Find the folders and files to document, and decide how each file can be read."""
+from __future__ import annotations
+
 import fnmatch
 import os
 import subprocess
@@ -7,7 +9,6 @@ from pathlib import Path
 
 from . import convert, files, readme
 
-STATE_DIR = ".recursive-research"
 IGNORE_FILE = ".recursive-researchignore"
 SKIP_DIRS = {"node_modules", "__pycache__", "venv", "env", "site-packages", "target", "dist", "build",
              "vendor", "bower_components"}
@@ -15,8 +16,9 @@ SKIP_FILES = {"thumbs.db", "desktop.ini"}
 SECRET_FILES = ["*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore", "*.kdbx", "*.ppk", "*.env",
                 "id_rsa*", "id_dsa*", "id_ecdsa*", "id_ed25519*", "credentials*", "secrets*", "secret.*",
                 "client_secret*", "service-account*.json", "service_account*.json", "passwords*"]
-
 NOTES = {"secret": "Looks like it holds secrets, so it was not read.", "binary": "Not a text file. Not read."}
+CLOUD_NOTE = "Only in the cloud, not downloaded to this computer. Not read."
+MAX_TEXT_COPY = 20_000_000
 
 
 @dataclass
@@ -25,6 +27,7 @@ class File:
     kind: str  # text, convert, secret, binary
     copy: Path | None = None
     note: str = ""  # why its contents were not read
+    cloud: bool = False  # opening it would download it
 
     @property
     def name(self):
@@ -41,10 +44,10 @@ class Folder:
     path: Path
     rel: str  # "" for the top folder, otherwise "a/b"
     depth: int
+    readme: Path  # where this folder's README goes
     files: list = field(default_factory=list)
     folders: list = field(default_factory=list)
-    readme: Path | None = None
-    own: str = ""  # what a person wrote in that README
+    own: str = ""  # what a person wrote in this folder's README
     leftovers: list = field(default_factory=list)
 
     @property
@@ -52,47 +55,121 @@ class Folder:
         return self.path.name
 
 
-def scan(root):
-    """The folder tree under root, without empty folders. Links are never followed.
+def scan(layout, download=False):
+    """The folder tree, without empty folders. Links are never followed.
 
     Copies and READMEs from an earlier run whose files are gone are listed as the top folder's leftovers."""
-    patterns = []
+    top = _scan(layout, layout.root, "", 0, _patterns(layout.root), download)
+    if layout.mirror and layout.out.is_dir():
+        expected = {p for f in walk(top) for p in [f.readme, *(x.copy for x in f.files if x.copy)]}
+        top.leftovers = [p for p in sorted(layout.out.rglob("*.md")) if p not in expected and _ours(p)]
+    return top
+
+
+def find(layout, path):
+    """The entry for one file, or None if the tool skips it."""
+    try:
+        parts = path.relative_to(layout.root).parts
+    except ValueError:
+        return None
+    patterns, at = _patterns(layout.root), layout.root
+    for n, part in enumerate(parts):
+        entry = next((e for e in _entries(at, "/".join(parts[:n]), patterns) if e.name == part), None)
+        if entry is None or entry.is_dir(follow_symlinks=False) != (n < len(parts) - 1):
+            return None
+        if n == len(parts) - 1:
+            return next((f for f in siblings(layout, at) if f.name == part), None)
+        at = at / part
+    return None
+
+
+def siblings(layout, folder):
+    """The entries for the files in one folder."""
+    rel = "" if folder == layout.root else folder.relative_to(layout.root).as_posix()
+    return _scan(layout, folder, rel, 0, _patterns(layout.root), False, deep=False).files
+
+
+def _patterns(root):
     ignore = root / IGNORE_FILE
-    if ignore.is_file():
-        lines = (line.strip() for line in ignore.read_text(encoding="utf-8").splitlines())
-        patterns = [line.rstrip("/") for line in lines if line and not line.startswith("#")]
-    return _scan(root, "", 0, patterns)
+    if not ignore.is_file():
+        return []
+    lines = (line.strip() for line in ignore.read_text(encoding="utf-8").splitlines())
+    return [line.rstrip("/") for line in lines if line and not line.startswith("#")]
 
 
-def _scan(path, rel, depth, patterns):
-    folder = Folder(path, rel, depth)
+def _entries(path, rel, patterns):
     entries = sorted(os.scandir(path), key=lambda e: (e.name.lower(), e.name))
     entries = [e for e in entries if not _skipped(e, rel, patterns)]
     ignored = _git_ignored(path, [e.name for e in entries])
-    for entry in entries:
-        if entry.name in ignored:
-            continue
+    return [e for e in entries if e.name not in ignored]
+
+
+def _scan(layout, path, rel, depth, patterns, download, deep=True):
+    out = layout.out / rel
+    folder = Folder(path, rel, depth, out / "README.md")
+    person, used = None, {"readme.md"}
+    for entry in _entries(path, rel, patterns):
         child = Path(entry.path)
         if entry.is_dir(follow_symlinks=False):
-            below = _scan(child, f"{rel}/{entry.name}".lstrip("/"), depth + 1, patterns)
+            if not deep:
+                continue
+            below = _scan(layout, child, f"{rel}/{entry.name}".lstrip("/"), depth + 1, patterns, download)
             folder.leftovers += below.leftovers
             if below.files or below.folders or below.own.strip():
                 folder.folders.append(below)
-            elif below.readme:
+            elif not layout.mirror and below.readme.is_file() and _ours(below.readme):
                 folder.leftovers.append(below.readme)
         elif not entry.is_file(follow_symlinks=False):
             continue
-        elif entry.name.lower() == "readme.md" and folder.readme is None:
-            folder.readme = child
+        elif entry.name.lower() == "readme.md" and person is None:
+            person = child
+            if not layout.mirror:
+                folder.readme = child
             folder.own = readme.own_text(files.read(child))
-        elif convert.is_copy(child):
-            if not child.with_suffix("").exists():
+        elif not _cloud_only(entry) and convert.is_copy(child):
+            if not layout.mirror and not child.with_suffix("").exists():
                 folder.leftovers.append(child)
         else:
-            kind = _kind(child)
-            copy = child.with_name(child.name + ".md") if kind == "convert" else None
-            folder.files.append(File(child, kind, copy, NOTES.get(kind, "")))
+            folder.files.append(_file(entry, child, out, used, layout.mirror, download))
     return folder
+
+
+def _file(entry, path, out, used, mirror, download):
+    suffix = path.suffix.lower()
+    cloud = _cloud_only(entry) and not download
+    copied = suffix in convert.SUFFIXES or (mirror and suffix in convert.TEXT)
+    if any(fnmatch.fnmatch(path.name.lower(), p) for p in SECRET_FILES):
+        kind = "secret"
+    elif suffix in convert.SUFFIXES:
+        kind = "convert"
+    elif cloud:
+        kind = "text" if copied else "binary"  # looking inside would download it
+    else:
+        kind = _sniff(path)
+    note = NOTES.get(kind, "")
+    if cloud and kind == "binary":
+        note = CLOUD_NOTE
+    copy = None
+    if copied and not note and (kind == "convert" or entry.stat().st_size <= MAX_TEXT_COPY):
+        name = path.name if mirror and suffix == ".md" else path.name + ".md"
+        while mirror and name.lower() in used:
+            name += ".md"
+        used.add(name.lower())
+        copy = out / name
+    return File(path, kind, copy, note, cloud)
+
+
+def _cloud_only(entry):
+    """True for a placeholder that OneDrive, SharePoint, iCloud or Dropbox fills in only when it is opened."""
+    info = entry.stat(follow_symlinks=False)
+    return bool(getattr(info, "st_flags", 0) & 0x40000000  # macOS SF_DATALESS
+                or getattr(info, "st_file_attributes", 0) & 0x441000)  # Windows OFFLINE and RECALL_ON_*
+
+
+def _ours(path):
+    if path.is_symlink():
+        return False
+    return convert.is_copy(path) or (path.name.lower() == "readme.md" and readme.is_ours(files.read(path)))
 
 
 def _skipped(entry, rel, patterns):
@@ -120,12 +197,7 @@ def _git_ignored(path, names):
     return set(run.stdout.decode("utf-8", "surrogateescape").split("\0"))
 
 
-def _kind(path):
-    name = path.name.lower()
-    if any(fnmatch.fnmatch(name, p) for p in SECRET_FILES):
-        return "secret"
-    if path.suffix.lower() in convert.SUFFIXES:
-        return "convert"
+def _sniff(path):
     try:
         with open(path, "rb") as f:
             start = f.read(8192)
