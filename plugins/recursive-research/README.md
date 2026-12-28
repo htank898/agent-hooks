@@ -51,6 +51,7 @@ To skip more, put names or path patterns in `.recursive-researchignore` at the t
 - Word headers, comments and text boxes are added at the end of the copy. Excel copies keep cell addresses and formulas.
 - Claude sees the first 6,000 and last 1,500 characters of a long file, and its headings in between. The copy itself is complete.
 - Text from the files is sent to Claude. Secrets are recognized by file name only, so one pasted into an ordinary document is not caught.
+- Descriptions are a model's summary and can add small details the files do not support. Take facts from the file or its copy. `--model sonnet` uses a larger model.
 - Sessions have no tools, so instructions hidden in a file have nothing to act with. They could still skew a description.
 
 ## Test
