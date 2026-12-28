@@ -1,0 +1,33 @@
+---
+name: recursive-research
+description: Make a folder of files readable by agents. Copies Word, Excel, PowerPoint and PDF files into Markdown and writes a README at every level, from the deepest folder up. Use when asked to document, map, index or prepare a folder for AI use, to bring those READMEs up to date, or to find something in a folder that has them.
+argument-hint: "[folder]"
+---
+
+# Recursive research
+
+The command does the work. It walks the folder in a fixed order, starts one fresh headless Claude session per folder, and rolls the notes up to the top. Do not write or edit the READMEs or the Markdown copies yourself.
+
+    uvx --from "${CLAUDE_PLUGIN_ROOT}" recursive-research FOLDER
+
+It needs [uv](https://docs.astral.sh/uv/) and a signed-in `claude` command.
+
+## Document a folder
+
+1. Run it with `--plan` first. This changes nothing. Tell the user how many folders it covers, since each is a Claude session on their account, and which files it takes for secrets.
+2. If something should be left out, list it in a `.recursive-researchignore` file at the top of the folder, one name or path pattern per line.
+3. If the user has not already asked for the run itself, get their go-ahead. It adds files throughout the folder, and sends text from the files to Claude.
+4. Run it without `--plan`, in the background if there are more than about 20 folders. If it stops, fix the cause it names and run it again. Finished folders are kept.
+5. Report where to start (the top `README.md`) and everything under "Worth a look".
+
+## Keep it up to date
+
+Run the same command again. Only folders whose contents changed get a new session. `--check` says what is out of date without starting any.
+
+## Find something in a documented folder
+
+Start at the top `README.md`. Follow "Where to look", then the README of the folder it points to. Open the `.md` copy of a document rather than the original. READMEs are summaries, so confirm any fact in the file itself.
+
+## Undo
+
+`--clean` removes every README and copy the command wrote. Text that people wrote stays.
