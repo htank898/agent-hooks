@@ -1,6 +1,6 @@
 # context-engineering-tools
 
-Tools that give agents better context and hold them to rules they would not reliably follow on their own. Each one is a Claude Code plugin.
+Tools that give agents better context and hold them to rules they would not reliably follow on their own. All but the benchmark are Claude Code plugins.
 
 ## Hooks
 
@@ -19,6 +19,13 @@ This one comes with a skill, and also runs without Claude Code's plugin system.
 | Plugin | For |
 | --- | --- |
 | [recursive-research](plugins/recursive-research/README.md) | Making any folder readable by agents, with a README at every level |
+
+## Benchmark
+
+[contextbench](tools/contextbench/README.md) runs the same questions against two sets of context, such as Office files and their Markdown copies, and compares tokens, cost, time and answer quality. It is a command with a local web app, not a plugin:
+
+    uv tool install "contextbench[convert] @ git+https://github.com/htank898/context-engineering-tools#subdirectory=tools/contextbench"
+    contextbench ui
 
 ## Install
 
