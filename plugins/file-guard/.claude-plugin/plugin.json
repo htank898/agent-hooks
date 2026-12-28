@@ -1,0 +1,10 @@
+{
+  "name": "file-guard",
+  "version": "0.1.0",
+  "description": "Hooks that keep a workspace in the folder layout you choose: ACE, PARA, Johnny Decimal, Zettelkasten, data science or your own",
+  "license": "MIT",
+  "author": {
+    "name": "Harrison"
+  },
+  "keywords": ["files", "folders", "obsidian", "para", "johnny-decimal", "hooks"]
+}
