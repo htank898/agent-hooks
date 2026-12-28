@@ -1,0 +1,139 @@
+{
+  "javascript": {
+    "extensions": [".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".vue", ".svelte"],
+    "tools": [
+      {
+        "name": "eslint",
+        "config": ["eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts", "eslint.config.mts", ".eslintrc.js", ".eslintrc.cjs", ".eslintrc.json", ".eslintrc.yml", ".eslintrc.yaml", "package.json#\"eslintConfig\""],
+        "fix": ["eslint", "--fix", "{files}"],
+        "lint": ["eslint", "--format", "json", "{files}"],
+        "output": "eslint"
+      },
+      {
+        "name": "biome",
+        "config": ["biome.json", "biome.jsonc"],
+        "fix": ["biome", "check", "--write", "--no-errors-on-unmatched", "{files}"],
+        "lint": ["biome", "lint", "--reporter=concise", "--max-diagnostics=none", "--colors=off", "--no-errors-on-unmatched", "{files}"]
+      },
+      {
+        "name": "oxlint",
+        "config": [".oxlintrc.json"],
+        "fix": ["oxlint", "--fix", "{files}"],
+        "lint": ["oxlint", "--format=unix", "{files}"]
+      },
+      {
+        "name": "oxlint",
+        "fallback": true,
+        "optional": true,
+        "lint": ["oxlint", "--format=unix", "{files}"]
+      },
+      {
+        "name": "prettier",
+        "config": [".prettierrc", ".prettierrc.json", ".prettierrc.yml", ".prettierrc.yaml", ".prettierrc.js", ".prettierrc.cjs", ".prettierrc.mjs", ".prettierrc.toml", "prettier.config.js", "prettier.config.cjs", "prettier.config.mjs", "prettier.config.ts", "package.json#\"prettier\":"],
+        "fix": ["prettier", "--write", "--log-level=error", "{files}"]
+      },
+      {
+        "name": "tsc",
+        "extensions": [".ts", ".tsx", ".mts", ".cts"],
+        "config": ["tsconfig.json"],
+        "lint": ["tsc", "{tsc_build}", "--noEmit", "--pretty", "false"]
+      }
+    ]
+  },
+  "go": {
+    "extensions": [".go"],
+    "tools": [
+      { "name": "gofmt", "fix": ["gofmt", "-w", "{files}"] },
+      {
+        "name": "golangci-lint",
+        "config": [".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"],
+        "root": ["go.mod"],
+        "lint": ["golangci-lint", "run", "--allow-parallel-runners", "--output.text.path=stdout", "--output.text.print-issued-lines=false", "--output.text.colors=false", "--show-stats=false", "--max-issues-per-linter=0", "--max-same-issues=0", "./..."]
+      },
+      {
+        "name": "golangci-lint",
+        "fallback": true,
+        "optional": true,
+        "config": ["go.mod"],
+        "lint": ["golangci-lint", "run", "--allow-parallel-runners", "--output.text.path=stdout", "--output.text.print-issued-lines=false", "--output.text.colors=false", "--show-stats=false", "--max-issues-per-linter=0", "--max-same-issues=0", "./..."]
+      },
+      { "name": "go vet", "fallback": true, "config": ["go.mod"], "lint": ["go", "vet", "./..."] }
+    ]
+  },
+  "python": {
+    "extensions": [".py", ".pyi"],
+    "tools": [
+      {
+        "name": "flake8",
+        "config": [".flake8", "setup.cfg#[flake8]", "tox.ini#[flake8]"],
+        "lint": ["flake8", "{files}"]
+      },
+      {
+        "name": "ruff",
+        "fallback": true,
+        "fix": ["ruff", "check", "--fix", "--quiet", "--force-exclude", "{files}"],
+        "lint": ["ruff", "check", "--output-format=concise", "--force-exclude", "{files}"]
+      },
+      { "name": "black", "config": ["pyproject.toml#[tool.black"], "fix": ["black", "--quiet", "{files}"] },
+      { "name": "ruff-format", "config": ["ruff.toml", ".ruff.toml", "pyproject.toml#[tool.ruff"], "fix": ["ruff", "format", "--quiet", "--force-exclude", "{files}"], "unless": ["pyproject.toml#[tool.black"] },
+      {
+        "name": "mypy",
+        "config": ["mypy.ini", ".mypy.ini", "pyproject.toml#[tool.mypy", "setup.cfg#[mypy]"],
+        "lint": ["mypy", "--no-error-summary", "--no-color-output", "--hide-error-context", "{files}"]
+      }
+    ]
+  },
+  "rust": {
+    "extensions": [".rs"],
+    "tools": [
+      { "name": "rustfmt", "config": ["Cargo.toml"], "fix": ["rustfmt", "--edition", "{rust_edition}", "--emit", "stdout"], "stdin": true },
+      {
+        "name": "clippy",
+        "config": ["Cargo.toml"],
+        "lint": ["cargo", "clippy", "--workspace", "--all-targets", "--quiet", "--message-format=json"],
+        "output": "cargo"
+      }
+    ]
+  },
+  "ruby": {
+    "extensions": [".rb", ".rake"],
+    "tools": [
+      {
+        "name": "rubocop",
+        "config": [".rubocop.yml"],
+        "fix": ["rubocop", "--autocorrect", "--force-exclusion", "--format", "quiet", "{files}"],
+        "lint": ["rubocop", "--format", "emacs", "--no-color", "--force-exclusion", "{files}"]
+      },
+      { "name": "rubocop", "fallback": true, "lint": ["rubocop", "--lint", "--format", "emacs", "--no-color", "{files}"] }
+    ]
+  },
+  "php": {
+    "extensions": [".php"],
+    "tools": [
+      { "name": "pint", "config": ["pint.json"], "fix": ["pint", "--quiet", "{files}"] },
+      { "name": "php-cs-fixer", "config": [".php-cs-fixer.php", ".php-cs-fixer.dist.php"], "fix": ["php-cs-fixer", "fix", "--quiet", "--path-mode=intersection", "{files}"] },
+      { "name": "phpstan", "config": ["phpstan.neon", "phpstan.neon.dist", "phpstan.dist.neon"], "lint": ["phpstan", "analyse", "--error-format=raw", "--no-progress", "--no-ansi", "--memory-limit=1G"] },
+      { "name": "php -l", "fallback": true, "lint": ["php", "-d", "display_errors=1", "-d", "log_errors=0", "-l", "{files}"], "output": "php" }
+    ]
+  },
+  "shell": {
+    "extensions": [".sh", ".bash"],
+    "tools": [
+      { "name": "shfmt", "config": [".editorconfig"], "optional": true, "fix": ["shfmt", "-w", "{files}"] },
+      { "name": "shellcheck", "lint": ["shellcheck", "--format=gcc", "{files}"] }
+    ]
+  },
+  "c": {
+    "extensions": [".c", ".h", ".cc", ".cpp", ".cxx", ".hpp", ".hh"],
+    "tools": [
+      { "name": "clang-format", "config": [".clang-format", "_clang-format"], "fix": ["clang-format", "-i", "{files}"] },
+      {
+        "name": "clang-tidy",
+        "extensions": [".c", ".cc", ".cpp", ".cxx"],
+        "config": [".clang-tidy"],
+        "lint": ["clang-tidy", "--quiet", "{files}"],
+        "ignore": "^note: "
+      }
+    ]
+  }
+}
