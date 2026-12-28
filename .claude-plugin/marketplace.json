@@ -1,0 +1,19 @@
+{
+  "name": "agent-hooks",
+  "description": "Hooks that hold coding agents to secure coding rules, one plugin per stack",
+  "owner": {
+    "name": "Harrison"
+  },
+  "plugins": [
+    {
+      "name": "rust-guard",
+      "source": "./plugins/rust-guard",
+      "description": "Hooks that enforce secure, readable Rust deterministically"
+    },
+    {
+      "name": "python-guard",
+      "source": "./plugins/python-guard",
+      "description": "Hooks that enforce secure Python deterministically"
+    }
+  ]
+}

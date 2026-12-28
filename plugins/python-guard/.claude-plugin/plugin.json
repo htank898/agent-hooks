@@ -1,0 +1,13 @@
+{
+  "name": "python-guard",
+  "version": "0.1.0",
+  "description": "Hooks that enforce secure Python deterministically, with no model in the loop",
+  "author": {
+    "name": "Harrison"
+  },
+  "keywords": ["python", "security", "hooks", "ruff"],
+  "license": "MIT",
+  "network": {
+    "hosts": ["pypi.org"]
+  }
+}

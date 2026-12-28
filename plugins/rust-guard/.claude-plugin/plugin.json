@@ -1,0 +1,21 @@
+{
+  "name": "rust-guard",
+  "version": "0.1.0",
+  "description": "Hooks that enforce secure, readable Rust deterministically, with no model in the loop",
+  "author": {
+    "name": "Harrison"
+  },
+  "keywords": [
+    "rust",
+    "security",
+    "hooks",
+    "clippy"
+  ],
+  "network": {
+    "hosts": [
+      "crates.io",
+      "index.crates.io",
+      "github.com"
+    ]
+  }
+}

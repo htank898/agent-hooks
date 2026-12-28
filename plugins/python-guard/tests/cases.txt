@@ -1,0 +1,538 @@
+### BAD hardcoded-secret
+DB_PASSWORD = "hunter2!"
+### BAD hardcoded-secret
+import os
+key = os.environ.get("SECRET_KEY", "dev-secret-change-me")
+### BAD hardcoded-secret
+connect(host="db", password="s3cretpw")
+### BAD hardcoded-secret
+URL = "postgresql://admin:pa55word@db.internal/app"
+### BAD hardcoded-secret
+config = {"api_key": "abcd1234efgh"}
+### GOOD
+import os
+SECRET_KEY = os.environ["SECRET_KEY"]
+TOKEN_URL = "https://auth.example.com/token"
+PASSWORD_FIELD = "password"
+pad_token = "<pad>"
+token_type = "bearer"
+URL = "postgresql://postgres:postgres@localhost/test"
+form = {"password": "Password", "access_token": None}
+### BAD sql-injection
+def f(cur, name):
+    cur.execute(f"SELECT * FROM users WHERE name = '{name}'")
+### BAD sql-injection
+def f(cur, name):
+    q = "SELECT * FROM users WHERE name = '%s'" % name
+    cur.execute(q)
+### BAD sql-injection
+def f(db, name):
+    q = "select * from users where 1=1"
+    q += " and name = '" + name + "'"
+    db.execute(q)
+### BAD sql-injection
+def f(session, name):
+    from sqlalchemy import text
+    return session.execute(text("select id from users where name = '{}'".format(name)))
+### BAD sql-injection
+def f(User, x):
+    return User.objects.raw("SELECT * FROM u WHERE id = " + x)
+### GOOD
+TABLE = "users"
+COLUMNS = {"name": "name", "age": "age"}
+def f(cur, ids, sort, x):
+    cur.execute("SELECT * FROM users WHERE id = %s", (x,))
+    marks = ",".join("?" for _ in ids)
+    cur.execute(f"SELECT * FROM {TABLE} WHERE id IN ({marks}) ORDER BY {COLUMNS[sort]}", ids)
+    cur.execute("SELECT * FROM users WHERE id IN (" + ",".join(["?"] * len(ids)) + ")", ids)
+    cur.execute(f"SELECT * FROM users LIMIT {int(x)}")
+    print(f"please select {x} from the list, or delete from {x}")
+    runner.execute(f"step {x}")
+### BAD path-traversal
+from flask import Flask, request, send_file
+app = Flask(__name__)
+@app.route("/f")
+def f():
+    name = request.args.get("name")
+    return send_file("/data/" + name)
+### BAD path-traversal
+from fastapi import FastAPI
+from pathlib import Path
+app = FastAPI()
+@app.get("/f/{name}")
+def f(name: str):
+    target = Path("/data") / name
+    return target.read_text()
+### BAD path-traversal
+from flask import request
+import os
+def upload():
+    f = request.files["file"]
+    f.save(os.path.join("uploads", f.filename))
+### BAD path-traversal
+import os
+from flask import request
+def f():
+    path = os.path.join("data", request.args["p"])
+    if not os.path.exists(path):
+        return "no", 404
+    with open(path) as fh:
+        return fh.read()
+### GOOD
+from fastapi import FastAPI, HTTPException
+from pathlib import Path
+from werkzeug.utils import secure_filename
+from flask import request
+BASE = Path("/data").resolve()
+app = FastAPI()
+@app.get("/f/{name}")
+def f(name: str):
+    target = (BASE / name).resolve()
+    if not target.is_relative_to(BASE):
+        raise HTTPException(404)
+    return target.read_text()
+@app.get("/g/{n}")
+def g(n: int):
+    return open(f"/data/{n}.txt").read()
+def h():
+    f = request.files["file"]
+    f.save(BASE / secure_filename(f.filename))
+    f.save(BASE / Path(f.filename).name)
+### BAD ssrf
+import requests
+from flask import request
+def f():
+    url = request.json["url"]
+    return requests.get(url, timeout=5).text
+### GOOD
+import requests
+from urllib.parse import urlsplit
+from flask import request
+HOSTS = {"a.example"}
+def f():
+    url = request.json["url"]
+    if urlsplit(url).hostname not in HOSTS:
+        return "no", 400
+    return requests.get(url, timeout=5).json()
+def g():
+    return requests.get(f"https://api.example.com/users/{request.args['id']}", timeout=5).json()
+### BAD open-redirect
+from flask import redirect, request
+def f():
+    return redirect(request.args.get("next") or "/")
+### GOOD
+from flask import redirect, request, url_for
+def f():
+    n = request.args.get("next", "/")
+    if not is_safe_url(n):
+        n = "/"
+        return redirect("/")
+    return redirect(n)
+def g():
+    return redirect(url_for("home"))
+### BAD xss
+from flask import Flask, request
+app = Flask(__name__)
+@app.route("/hi/<name>")
+def hi(name):
+    return f"Hello {name}"
+### BAD xss
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
+app = FastAPI()
+@app.get("/")
+def hi(q: str = ""):
+    page = f"<h1>{q}</h1>"
+    return HTMLResponse(page)
+### BAD xss
+from django.http import HttpResponse
+def view(request):
+    return HttpResponse("Hi " + request.GET.get("n", ""))
+### GOOD
+from flask import Flask, request, render_template, jsonify
+from markupsafe import escape
+app = Flask(__name__)
+@app.route("/hi/<name>")
+def hi(name):
+    return f"<b>Hello {escape(name)}</b>"
+@app.route("/u/<int:uid>")
+def u(uid):
+    return f"<b>{uid}</b>"
+@app.route("/t")
+def t():
+    return render_template("t.html", q=request.args.get("q"))
+@app.route("/j")
+def j():
+    return jsonify(q=request.args.get("q"))
+### BAD template-injection
+from flask import render_template_string, request
+def f():
+    return render_template_string("Hi " + request.args["n"])
+### BAD log-injection
+import logging
+from flask import request
+logger = logging.getLogger(__name__)
+def f():
+    logger.info(f"login by {request.form['user']}")
+### BAD log-injection
+import logging
+from fastapi import FastAPI
+app = FastAPI()
+log = logging.getLogger(__name__)
+@app.post("/x")
+def f(user: str):
+    log.warning("login by %s", user)
+### GOOD
+import logging
+from flask import request
+logger = logging.getLogger(__name__)
+def f():
+    logger.info("login by %r", request.form["user"])
+    logger.info(f"login by {request.form['user']!r}")
+### BAD regex-injection
+import re
+from flask import request
+def f(text):
+    return bool(re.search(request.args["q"], text))
+### BAD dynamic-code
+from flask import request
+def f(obj):
+    return getattr(obj, request.args["method"])()
+### BAD mass-assignment
+from flask import request
+def f():
+    return User(**request.json)
+### GOOD
+import re
+from flask import request
+def f(text):
+    data = UserSchema().load(request.json)
+    return User(**data), re.search(re.escape(request.args["q"]), text)
+### BAD command-injection
+import asyncio
+async def f(x):
+    await asyncio.create_subprocess_shell(f"ping {x}")
+### BAD weak-random
+import random, string
+def generate_token():
+    return "".join(random.choice(string.ascii_letters) for _ in range(32))
+### BAD weak-random
+import random
+otp = random.randint(100000, 999999)
+### GOOD
+import random, secrets
+otp = secrets.randbelow(10**6)
+sample = random.choice([1, 2])
+key = random.choice(["a", "b"])
+### BAD timing-compare
+def f(signature, expected):
+    return signature == expected
+### GOOD
+import hmac
+def f(signature, expected, password, confirm_password, token):
+    if password != confirm_password or token == "x" or signature is None:
+        return False
+    return hmac.compare_digest(signature, expected)
+### BAD fast-password-hash
+import hashlib
+def f(password):
+    return hashlib.sha256(password.encode()).hexdigest()
+### GOOD
+import hashlib, os
+def f(password, data):
+    return hashlib.scrypt(password.encode(), salt=os.urandom(16), n=2**14, r=8, p=1), hashlib.sha256(data).hexdigest()
+### BAD jwt-unverified
+import jwt
+def f(t):
+    return jwt.decode(t, options={"verify_signature": False})
+### BAD jwt-unverified
+import jwt
+def f(t, k):
+    return jwt.decode(t, k, algorithms=["HS256", "none"])
+### GOOD
+import jwt
+def f(t, k):
+    return jwt.decode(t, k, algorithms=["HS256"], options={"verify_aud": False})
+### BAD unsafe-deserialize
+import torch
+m = torch.load("m.pt", weights_only=False)
+### BAD unsafe-deserialize
+import joblib
+m = joblib.load("m.pkl")
+### BAD unsafe-deserialize
+import numpy as np
+m = np.load("m.npy", allow_pickle=True)
+### GOOD
+import torch, json, yaml
+import numpy as np
+m = torch.load("m.pt", weights_only=True)
+n = np.load("m.npy")
+c = yaml.safe_load("a: 1")
+### BAD remote-code-flag
+from transformers import AutoModel
+m = AutoModel.from_pretrained("x/y", trust_remote_code=True)
+### BAD xml-entities
+from lxml import etree
+p = etree.XMLParser(resolve_entities=True)
+### BAD tls-disabled
+import ssl
+ctx = ssl.create_default_context()
+ctx.check_hostname = False
+### BAD weak-cipher
+from Crypto.Cipher import AES
+def f(k):
+    return AES.new(k, AES.MODE_ECB)
+### BAD weak-cipher
+from Crypto.Cipher import AES
+def f(k):
+    return AES.new(k, AES.MODE_GCM, nonce=b"000000000000")
+### BAD cors-any-origin
+from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True)
+### GOOD
+from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
+### BAD csrf-disabled
+from django.views.decorators.csrf import csrf_exempt
+@csrf_exempt
+def f(request):
+    return None
+### BAD insecure-cookie
+def f(resp, sid):
+    resp.set_cookie("session_id", sid)
+### GOOD
+def f(resp, sid):
+    resp.set_cookie("session_id", sid, secure=True, httponly=True, samesite="Lax")
+    resp.set_cookie("theme", "dark")
+### BAD error-disclosure
+from flask import Flask
+app = Flask(__name__)
+@app.route("/")
+def f():
+    try:
+        return work()
+    except Exception as e:
+        return {"error": str(e)}, 500
+### BAD missing-timeout
+from urllib.request import urlopen
+r = urlopen("https://example.com")
+### BAD assert-check
+def f(user):
+    assert user.is_admin
+### GOOD
+def f(user, x):
+    assert user is not None
+    assert isinstance(x, int)
+### BAD S102
+exec("print(1)")
+### BAD world-writable
+import os
+os.chmod("f", 0o777)
+### GOOD
+import os
+os.chmod("f", 0o600)
+os.chmod("g", 0o755)
+### BAD S104
+HOST = "0.0.0.0"
+### BAD S108
+p = "/tmp/out.txt"
+### BAD S110
+try:
+    f()
+except Exception:
+    pass
+### BAD S112
+for x in y:
+    try:
+        f()
+    except Exception:
+        continue
+### BAD S113
+import requests
+requests.get("https://example.com")
+### BAD S201
+from flask import Flask
+app = Flask(__name__)
+app.run(debug=True)
+### BAD S202
+import tarfile
+tarfile.open("x.tar").extractall("out")
+### GOOD
+import tarfile
+tarfile.open("x.tar").extractall("out", filter="data")
+### BAD S301
+import pickle
+pickle.loads(b"")
+### BAD S302
+import marshal
+marshal.loads(b"")
+### BAD S303
+from cryptography.hazmat.primitives import hashes
+h = hashes.MD5()
+### BAD S304
+from Crypto.Cipher import DES
+c = DES.new(k)
+### BAD S305
+from cryptography.hazmat.primitives.ciphers import modes
+m = modes.ECB()
+### BAD S306
+import tempfile
+tempfile.mktemp()
+### BAD S307
+eval("1+1")
+### BAD S308
+from django.utils.safestring import mark_safe
+def f(x):
+    return mark_safe(x)
+### BAD S312
+import telnetlib
+telnetlib.Telnet("h")
+### BAD S321
+import ftplib
+ftplib.FTP("h")
+### BAD S323
+import ssl
+c = ssl._create_unverified_context()
+### BAD S324
+import hashlib
+hashlib.md5(b"x")
+### GOOD
+import hashlib
+hashlib.md5(b"x", usedforsecurity=False)
+### BAD S501
+import requests
+requests.get("https://e.com", verify=False, timeout=5)
+### BAD S502
+import ssl
+ssl.wrap_socket(ssl_version=ssl.PROTOCOL_SSLv3)
+### BAD S503
+import ssl
+def f(version=ssl.PROTOCOL_TLSv1):
+    pass
+### BAD S504
+import ssl
+ssl.wrap_socket()
+### BAD S505
+from cryptography.hazmat.primitives.asymmetric import rsa
+rsa.generate_private_key(public_exponent=65537, key_size=1024)
+### BAD S506
+import yaml
+yaml.load("a", Loader=yaml.Loader)
+### BAD S507
+import paramiko
+c = paramiko.SSHClient()
+c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+### BAD S508
+from pysnmp.hlapi import CommunityData
+CommunityData("public", mpModel=0)
+### BAD S509
+from pysnmp.hlapi import UsmUserData
+UsmUserData("u")
+### BAD S602
+import subprocess
+subprocess.run("ls", shell=True)
+### BAD S604
+helper("ls", shell=True)
+### BAD S605
+import os
+os.system("ls " + x)
+### BAD S609
+import subprocess
+subprocess.Popen("chown root *", shell=True)
+### BAD S610
+from django.contrib.auth.models import User
+User.objects.filter(username="a").extra(where=[x])
+### BAD S611
+from django.db.models.expressions import RawSQL
+RawSQL("select %s" % x, [])
+### BAD S612
+import logging.config
+logging.config.listen(9999)
+### BAD S701
+import jinja2
+jinja2.Environment()
+### BAD S702
+from mako.template import Template
+Template("hi")
+### BAD S704
+from markupsafe import Markup
+def f(x):
+    return Markup(f"<b>{x}</b>")
+### BAD B006 finish
+def f(x=[]):
+    return x
+### BAD E722 finish
+try:
+    f()
+except:
+    raise ValueError
+### BAD F401 finish
+import os
+### BAD F821 finish
+print(undefined_name)
+### BAD F811 finish
+def f():
+    return 1
+def f():
+    return 2
+### BAD F841 finish
+def f():
+    x = 1
+### BAD SIM115 finish
+f = open("x")
+### BAD syntax-error finish
+def f(:
+### BAD insecure-setting path=app/settings.py
+DEBUG = True
+### BAD insecure-setting path=app/settings.py
+ALLOWED_HOSTS = ["*"]
+### GOOD path=app/settings_dev.py
+DEBUG = True
+### GOOD path=tests/test_x.py
+password = "hunter2!"
+assert 1 == 1
+P = "/tmp/x"
+### BAD S307 path=tests/test_x.py
+eval("1")
+### BAD S307
+eval("1")  # noqa: S307
+### BAD S307
+# ruff: noqa
+eval("1")
+### BAD assert-check
+from flask import request
+def f():
+    assert request.json["amount"] > 0
+### GOOD
+"""Connect with postgresql://user:pa55word@db.example.com/app"""
+class A:
+    def __eq__(self, other):
+        return self.password == other.password
+def f(xs, resp):
+    assert len(xs) > 0
+    resp.set_cookie("session", "", expires=0)
+### GOOD
+import jwt
+def f(t, k, conf):
+    x = "a"
+    x = x + "b"
+    x = x + x
+    return jwt.decode(t, k, algorithms=[conf.ALGORITHM]), x
+### BAD sql-injection
+def f(cur, name):
+    q = "SELECT * FROM users"
+    q = q + " WHERE name = '" + name + "'"
+    cur.execute(q)
+### GOOD
+from urllib.parse import urlsplit
+from flask import redirect, request
+def f():
+    n = request.args.get("next")
+    if not n or urlsplit(n).netloc != "":
+        n = "/home"
+    return redirect(n)
+### GOOD finish
+def f(x, n):
+    import os  # noqa: F401
+    return ("%s"
+        % x)
