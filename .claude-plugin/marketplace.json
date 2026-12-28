@@ -1,6 +1,6 @@
 {
   "name": "agent-hooks",
-  "description": "Hooks that hold coding agents to secure coding rules, one plugin per stack",
+  "description": "Hooks that hold agents to secure coding and citation rules, one plugin per use",
   "owner": {
     "name": "Harrison"
   },
@@ -14,6 +14,11 @@
       "name": "python-guard",
       "source": "./plugins/python-guard",
       "description": "Hooks that enforce secure Python deterministically"
+    },
+    {
+      "name": "citation-guard",
+      "source": "./plugins/citation-guard",
+      "description": "Hooks that block research claims without a word-for-word citation to a primary source in your library"
     }
   ]
 }
