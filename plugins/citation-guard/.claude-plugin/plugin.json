@@ -1,0 +1,14 @@
+{
+  "name": "citation-guard",
+  "version": "0.1.0",
+  "description": "Hooks that block research claims without a word-for-word citation to a primary source in your library",
+  "author": {
+    "name": "Harrison"
+  },
+  "keywords": [
+    "research",
+    "citations",
+    "hooks",
+    "writing"
+  ]
+}
