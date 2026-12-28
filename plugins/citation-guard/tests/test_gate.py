@@ -11,7 +11,8 @@ import unittest
 HOOKS = pathlib.Path(__file__).resolve().parent.parent / "scripts"
 sys.path.insert(0, str(HOOKS))
 import citelib  # noqa: E402
-import primary_hook  # noqa: E402
+import edits  # noqa: E402
+import judge_hook  # noqa: E402
 
 PAGE = """<html><head><title>T</title><script>var x = "Scripts are never source text here.";</script></head><body>
 <h1>Memory safety</h1>
@@ -53,8 +54,8 @@ class Gate(unittest.TestCase):
 
     # ---- claims
     def test_good_essay(self):
-        self.passes("# Memory safety\n\nMost of the vulnerabilities, 70%, were memory safety issues.[^1] "
-                    "I think that is a strong argument. What should teams do next?\n\n" + OK)
+        self.passes("# Memory safety\n\nThe report says that \"[a]bout 70% of the vulnerabilities were memory safety "
+                    "issues.\"[^1] I think that is a strong argument. What should teams do next?\n\n" + OK)
 
     def test_uncited(self):
         for text in ("Rust is a safe language.", "rust is safe. it has no garbage collector.",
@@ -68,16 +69,29 @@ class Gate(unittest.TestCase):
             with self.subTest(text):
                 self.blocks(text, "CLAIM CHECK")
 
+    def test_paraphrase_with_a_footnote(self):
+        self.blocks("Most of the vulnerabilities were memory safety issues.[^1]\n\n" + OK, "Paraphrase, not a direct quote")
+
+    def test_own_words_only_introduce_the_quote(self):
+        q = '"About 70% of the vulnerabilities were memory safety issues."[^1]\n\n' + OK
+        self.passes("In that report, " + q)
+        self.blocks("Three teams and 40 people agree that " + q, "make a claim")
+        self.blocks("Rust is best because " + q, "make a claim")
+        self.blocks("Rust is the best language that anyone has ever made and everybody who writes code should learn it now: " + q,
+                    "of your own words")
+
     def test_one_citation_does_not_cover_its_neighbours(self):
-        self.blocks("The vulnerabilities were memory safety issues.[^1] Rust fixes them all.\n\n" + OK, "Rust fixes")
+        self.blocks('"About 70% of the vulnerabilities were memory safety issues."[^1] Rust fixes them all.\n\n' + OK, "Rust fixes")
 
     def test_not_claims(self):
         self.passes("I saved the report to essay.md.")
         self.passes("```rust\nlet x = 5; // Rust is safe.\n```")
+        self.passes("## 5. Old dogs and new tricks\n\nWhat do we know?")
 
     # ---- quotes
-    def quote(self, quote, claim="The vulnerabilities were memory safety issues", src="library/page.html"):
-        return f'{claim}.[^1]\n\n[^1]: "{quote}" {src}'
+    def quote(self, original, shown=None, src="library/page.html"):
+        shown = original if shown is None else shown
+        return f'The report says: "{shown}"[^1]\n\n[^1]: "{original}" {src}'
 
     def test_wrong_quotes(self):
         good = "About 70% of the vulnerabilities were memory safety issues."
@@ -87,40 +101,73 @@ class Gate(unittest.TestCase):
                     "Scripts are never source text here."):
             with self.subTest(bad):
                 self.blocks(self.quote(bad), "NOT in")
+                if "..." not in bad:  # in the writing, a cut like that one is allowed
+                    self.blocks(self.quote(good, bad), "QUOTE CHECK")
 
-    def test_clipped_quote(self):
-        self.blocks(self.quote("Rust prevents all bugs.", "Rust prevents all bugs"), "too short")
-        self.blocks(self.quote("true that Rust prevents all bugs.", "Rust prevents all bugs"), "cut from a longer")
+    def test_original_must_be_a_full_sentence(self):
+        self.blocks(self.quote("true that Rust prevents all bugs."), "cut from a longer")
+        self.blocks(self.quote("Rust prevents all bugs."), "too short")
 
-    def test_list_item_and_curly_quotes(self):
-        self.passes(self.quote("The borrow checker rejects dangling references", "The borrow checker rejects them"))
-        self.passes(self.quote('The team\'s "safe" subset is checked by the compiler.', "The compiler checks the subset"))
+    def test_quote_without_an_original_must_be_exact(self):
+        self.passes('"About 70% of the vulnerabilities were memory safety issues."[^1]\n\n[^1]: library/page.html')
+        self.blocks('"[Most] of the vulnerabilities were memory safety issues."[^1]\n\n[^1]: library/page.html', "was edited")
+        self.blocks('"70% of the vulnerabilities were memory safety issues."[^1]\n\n[^1]: library/page.html', "cut from a longer")
+
+    def test_list_item_and_inner_quotes(self):
+        self.passes(self.quote("The borrow checker rejects dangling references"))
+        self.passes(self.quote("The team's 'safe' subset is checked by the compiler."))
+        self.passes(self.quote('The team\'s "safe" subset is checked by the compiler.', "The team's 'safe' subset is checked by the compiler."))
 
     def test_sentence_after_a_reference_number_is_whole(self):
         text = "Breeds vary in the West.45 We saw differences between the breeds."
         self.assertEqual(citelib.find_quote("We saw differences between the breeds.", text, True), "ok")
         self.assertEqual(citelib.find_quote("differences between the breeds.", text, True), "clipped")
 
-    def test_numbered_heading(self):
-        self.passes("## 5. Old dogs and new tricks\n\nWhat do we know?")
+    def test_edits(self):
+        cfg = citelib.load_config()
+        breed = "Breed offers little predictive value for individuals, explaining just 9% of variation in behavior."
+        bark = "The results suggest that they may bark more when they are left alone, although this was not tested in puppies."
+        false = "It is not true that Rust prevents all bugs in the code that they wrote."
+        for original, shown in (
+                (breed, breed), (breed, "[b]reed offers little predictive value for individuals"),
+                (breed, "Breed offers little predictive value ... explaining just 9% of variation in behavior."),
+                (breed, "Breed offers little predictive value [\u2026] explaining just 9% of variation \u2026"),
+                (breed, "Breed offers little predictive value for [individual dogs], explaining just 9% of variation"),
+                (bark, "[the dogs] may bark more when they are left alone"),
+                (bark, "they may bark more when [the dogs] are left alone ...")):
+            with self.subTest(shown):
+                self.assertIsNone(edits.compare(shown, original, cfg)[0])
+        for original, shown, why in (
+                (breed, "breed offers little predictive value for individuals", "do not match"),
+                (breed, "Breed offers a little predictive value for individuals", "do not match"),
+                (breed, "Breed offers [great] predictive value for individuals", "little"),
+                (breed, "Breed offers ... predictive value for individuals", "little"),
+                (breed, "Breed [does not] offer little predictive value for individuals, explaining just 9%", "same order"),
+                (breed, "Breed offers [not even] little predictive value for individuals", "not"),
+                (breed, "individuals, explaining just [90%] of variation in behavior", "number"),
+                (breed, "explaining just 9% ... Breed offers little predictive value", "same order"),
+                (breed, "Breed offers ... little predictive value for individuals", "nothing was left out"),
+                (bark, "they ... bark more when they are left alone", "may"),
+                (bark, "they may bark more when [wolves are] left alone", None),
+                (bark, "[All dogs everywhere always] bark more [all day long]", "brackets"),
+                (false, "Rust prevents all bugs in the code that they wrote", "not")):
+            with self.subTest(shown):
+                problem, changes = edits.compare(shown, original, cfg)
+                if why is None:  # words match, so the change is reported for the model to judge
+                    self.assertIn("replaced", " ".join(changes))
+                else:
+                    self.assertIn(why, problem or "")
 
-    def test_number_must_be_in_quote(self):
-        good = "About 70% of the vulnerabilities were memory safety issues."
-        self.blocks(self.quote(good, "Memory safety issues were 75% of vulnerabilities"), 'number "75%"')
-        self.blocks(self.quote(good, "There were 70 million memory safety vulnerabilities"), "70 million")
-
-    def test_unrelated_quote(self):
-        self.blocks(self.quote("The borrow checker rejects dangling references", "Python is slow at startup"), "about this")
-
-    def test_words_quoted_in_the_body(self):
-        self.blocks(self.quote("About 70% of the vulnerabilities were memory safety issues.",
-                               'Vulnerabilities were "mostly memory safety" issues'), "These quoted words")
+    def test_closing_bracket_is_reported(self):
+        problem, changes = edits.compare("dogs barked less than [the others]", "The dogs barked less than Group B.",
+                                         citelib.load_config())
+        self.assertIsNone(problem)
+        self.assertIn('ended with [the others] where the original goes on "Group B"', changes)
 
     def test_broken_footnotes(self):
-        self.blocks("Rust is safe.[^9]", "never defined")
+        self.blocks('"Rust is a safe language to use."[^9]', "never defined")
         self.blocks("Hello there?\n\n" + OK, "never used")
-        self.blocks('Claim is here.[^1]\n\n[^1]: Smith, 2020. "About 70% of it" library/page.html', "must be only")
-        self.blocks("Vulnerabilities were memory issues.[^1]\n\n[^1]: library/page.html", "has no quote")
+        self.blocks('"About 70% of the vulnerabilities"[^1]\n\n[^1]: Smith, 2020. "About 70% of it" library/page.html', "must be only")
 
     # ---- library
     def test_only_accepted_materials(self):
@@ -173,14 +220,14 @@ class Gate(unittest.TestCase):
     def test_other_agents_are_left_alone(self):
         for agent in ({"agent_type": None}, {"agent_type": "Explore"}):
             event = {"hook_event_name": "Stop", "last_assistant_message": "Rust is a safe language.", **agent}
-            for name in ("claim_hook.py", "quote_hook.py", "primary_hook.py"):
+            for name in ("claim_hook.py", "quote_hook.py", "judge_hook.py"):
                 self.assertEqual(self.hook(name, event), "")
 
     def test_project_settings(self):
         (self.root / ".claude").mkdir()
         own = self.root / ".claude/citation-guard.json"
         own.write_text('{"min_quote_words": 50}')
-        self.blocks("The vulnerabilities were memory safety issues.[^1]\n\n" + OK, "minimum 50")
+        self.blocks(self.quote("About 70% of the vulnerabilities were memory safety issues."), "minimum 50")
         own.write_text('{"min_quote_wrods": 1}')
         self.assertIn("CRASH", self.both("Hello there?"))
 
@@ -190,49 +237,55 @@ class Gate(unittest.TestCase):
         self.passes(good, "--verbatim")
         self.passes("No source found.", "--verbatim")
         self.blocks("Here is the answer.\n\n" + good, "Not a cited quotation", "--verbatim")
+        self.blocks("> [Most] of the vulnerabilities were memory safety issues. [^1]\n\n" + OK, "cannot be edited", "--verbatim")
         self.blocks("# Rust is safe\n\n" + good, "Not a cited quotation", "--verbatim")
         self.blocks(good.replace("were", "are"), "NOT in", "--verbatim")
 
-    # ---- primary sources
-    def primary(self, quote, answer=True, mode="essay"):
+    # ---- primary and faithful
+    def judged(self, original, primary=True, faithful=True, shown=None):
         asked = []
 
         def ask(items, cfg):
             asked.extend(items)
-            return [{"primary": answer, "reason": "Because."} for _ in items]
+            return [{"primary": primary, "faithful": faithful, "reason": "Because."} for _ in items]
         (self.root / "library/study.txt").write_text(
             "A study of dogs\n\nPrevious studies found that dogs like cheese. Dogs like cheese more than bread (Smith 2001). "
             "Dogs prefer soft cheese to hard cheese [4]. Contrary to Lee et al. dogs disliked the blue cheese.\n\n"
             "In the present study, dogs chose cheese over bread, unlike in previous research. We found that dogs chose cheese "
             "in every trial.")
-        text = f'Dogs chose cheese, or like it.[^1]\n\n[^1]: "{quote}" library/study.txt'
-        problems = primary_hook.check(text, self.root, citelib.load_config(), mode, ask)[0]
-        return problems, asked
+        text = f'The authors write: "{shown or original}"[^1]\n\n[^1]: "{original}" library/study.txt'
+        return judge_hook.check(text, self.root, citelib.load_config(), "essay", ask)[0], asked
 
     def test_sentences_that_credit_others_need_no_model(self):
         for q in ("Previous studies found that dogs like cheese.", "Dogs like cheese more than bread (Smith 2001).",
                   "Dogs prefer soft cheese to hard cheese [4].", "Contrary to Lee et al. dogs disliked the blue cheese."):
             with self.subTest(q):
-                problems, asked = self.primary(q)
+                problems, asked = self.judged(q)
                 self.assertTrue(problems)
                 self.assertFalse(asked)
 
     def test_model_decides_the_rest_once(self):
         q = "We found that dogs chose cheese in every trial."
-        problems, asked = self.primary(q)
+        problems, asked = self.judged(q)
         self.assertEqual((problems, len(asked)), ([], 1))
-        self.assertEqual(self.primary(q), ([], []))  # verdict reused
-        problems, _ = self.primary("In the present study, dogs chose cheese over bread, unlike in previous research.", False)
+        self.assertEqual(self.judged(q), ([], []))  # verdict reused
+        problems, _ = self.judged("In the present study, dogs chose cheese over bread, unlike in previous research.", primary=False)
         self.assertIn("not a primary source", problems[0])
 
+    def test_unfaithful_edit(self):
+        problems, asked = self.judged("We found that dogs chose cheese in every trial.", faithful=False,
+                                      shown="We found that dogs chose [blue cheese] in every trial.")
+        self.assertEqual(asked[0][2], ["replaced \"cheese\" with [blue cheese]"])
+        self.assertIn("not faithful", problems[0])
+
     def test_no_model_call_when_another_hook_blocks(self):
-        self.assertEqual(self.primary("Words that are not in the study at all."), ([], []))
+        self.assertEqual(self.judged("Words that are not in the study at all."), ([], []))
 
     def test_judge_failure_blocks(self):
-        self.primary("We found that dogs chose cheese in every trial.")
-        os.remove(self.root / ".citations/primary.json")
-        event = {"hook_event_name": "Stop", "last_assistant_message": 'Dogs chose cheese.[^1]\n\n[^1]: "We found that '
-                 'dogs chose cheese in every trial." library/study.txt'}
+        self.judged("We found that dogs chose cheese in every trial.")
+        os.remove(self.root / ".citations/verdicts.json")
+        event = {"hook_event_name": "Stop", "last_assistant_message":
+                 '"We found that dogs chose cheese in every trial."[^1]\n\n[^1]: library/study.txt'}
         bad = self.root / "bin"
         bad.mkdir()
         (bad / "claude").write_text("#!/bin/sh\necho broken\n")
@@ -240,7 +293,7 @@ class Gate(unittest.TestCase):
         path = os.environ["PATH"]
         os.environ["PATH"] = f"{bad}:{path}"
         try:
-            self.assertIn("CRASH", self.hook("primary_hook.py", event))
+            self.assertIn("CRASH", self.hook("judge_hook.py", event))
         finally:
             os.environ["PATH"] = path
 

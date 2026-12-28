@@ -9,7 +9,7 @@ import sys
 
 import citelib as c
 import claim_hook
-import primary_hook
+import judge_hook
 import quote_hook
 
 args = [a for a in sys.argv[1:] if a != "--verbatim"]
@@ -18,7 +18,7 @@ if not args:
 mode, cfg, failed = "verbatim" if "--verbatim" in sys.argv else "essay", c.load_config(), False
 for name in args:
     text = sys.stdin.read() if name == "-" else open(name, encoding="utf-8").read()
-    for hook in (claim_hook, quote_hook, primary_hook):
+    for hook in (claim_hook, quote_hook, judge_hook):
         problems, notes = hook.check(text, os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd(), cfg, mode)
         for line in problems:
             failed = True

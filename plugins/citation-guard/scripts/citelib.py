@@ -410,8 +410,8 @@ def find_quote(quote, source_text, whole):
         starts.add(pos)
         ends.add(pos + len(block))
         pos += len(block) + 1
-    flat = source_text.replace("\n", " ")
-    needle = plain(quote)
+    flat = source_text.replace("\n", " ").replace('"', "'")  # inner quotation marks may be single or double
+    needle = plain(quote).replace('"', "'")
     if not needle:
         return "missing"
     result, i = "missing", flat.find(needle)

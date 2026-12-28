@@ -1,7 +1,7 @@
 {
   "name": "citation-guard",
-  "version": "0.1.0",
-  "description": "Hooks that block research claims without a word-for-word citation to a primary source in your library",
+  "version": "0.2.0",
+  "description": "Hooks that block research claims that are not direct quotes from a primary source in your library",
   "author": {
     "name": "Harrison"
   },

@@ -1,47 +1,17 @@
 #!/usr/bin/env python3
-"""Hook 2: is every citation from the accepted library, and is its quote word for word in the source?
+"""Hook 2: is every citation from the accepted library, and does each quote match its source word for word?
 
-The hook downloads the source itself and compares text. No model call."""
+The hook downloads the source itself and compares text. In the writing, a quote may use
+"..." and [brackets]. The footnote then holds the untouched original. No model call."""
 import concurrent.futures
 import pathlib
 import re
 
 import citelib as c
+import edits
 
 DEFINITION = re.compile(
     r"""^(?:["\u201c](?P<quote>.+)["\u201d]\s*(?:[-\u2013\u2014|,:]\s*)?)?(?:<(?P<angled>[^<>"]+)>|(?P<source>[^\s<>"]+))$""", re.S)
-NUMBER_WORDS = {w: n for n, w in enumerate(
-    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
-    "sixteen seventeen eighteen nineteen twenty".split())}
-NUMBER_WORDS.update(thirty=30, forty=40, fifty=50, sixty=60, seventy=70, eighty=80, ninety=90)
-SCALE = {"thousand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12}
-NUMBER = re.compile(
-    r"(?<![\w.])(?<![A-Za-z]-)(\d[\d,]*(?:\.\d+)?|[a-z]+)(?:\s*(%|percent\b|per cent\b)|[\s-]+(thousand|million|billion|trillion)\b)?",
-    re.I)
-STOP = set("""a an the and or but if of in on at to for from by with as is are was were be been being it its
-this that these those they their there he she his her we our you your i not no than then so such can could may
-might will would should do does did has have had which who whom what when where how why also more most very about
-into over under between other some any all each one two""".split())
-
-
-def numbers(text, spelled):
-    found = {}
-    for m in NUMBER.finditer(text):
-        raw = m.group(1).lower()
-        if raw[0].isdigit():
-            value = float(raw.replace(",", ""))
-        elif spelled and raw in NUMBER_WORDS:
-            value = float(NUMBER_WORDS[raw])
-        else:
-            continue
-        value *= SCALE.get((m.group(3) or "").lower(), 1)
-        found[(round(value, 6), bool(m.group(2)))] = m.group(0).strip()
-    return found
-
-
-def stems(text):
-    return {w.lower()[:5] for w in c.words(text) if len(w) > 2 and w.lower() not in STOP}
-
 
 def guard(event, root, cfg):
     """The agent may not create or alter the evidence it is checked against."""
@@ -98,6 +68,21 @@ def check(text, root, cfg, mode):
         if found == "clipped":
             return f'[^{ref}] quote is cut from a longer sentence. Copy the full sentence: "{c.clip(quote, 160)}"'
 
+    def match(ref, quote, original, source):
+        """Compare a quote in the writing with the original in its footnote, or with the source."""
+        if original is None:
+            if edits.is_edited(quote) and c.find_quote(quote, texts[source], False) == "missing":
+                return (f'[^{ref}] this quote was edited, so its footnote must hold the full original sentence and then '
+                        f'the address: "{c.clip(quote, 160)}"')
+            why = verify(ref, re.sub(r"[,;:]$", "", quote), source)
+            return why and why.replace("Copy the full sentence:", "Copy the full sentence, or put it in the footnote:")
+        if mode == "verbatim" and edits.is_edited(quote):
+            return f'[^{ref}] quotes cannot be edited here: "{c.clip(quote, 160)}"'
+        if len(c.words(edits.own_text(quote))) < cfg["min_quote_words"]:
+            return f'[^{ref}] quote is too short (minimum {cfg["min_quote_words"]} words from the source): "{quote}"'
+        why, _ = edits.compare(quote, original, cfg)
+        return why and f'[^{ref}] quote does not hold up against its original, because {why}: "{c.clip(quote, 160)}"'
+
     failed = set()
     for ref, (quote, source) in cites.items():
         if quote and source in texts:
@@ -110,38 +95,21 @@ def check(text, root, cfg, mode):
         live = [r for r in u.refs if r in cites and cites[r][1] in texts]
         if not live or len(live) != len(u.refs) or failed & set(live):
             continue  # already reported above
-        shown = c.body_quotes(u)
-        for q in shown:
-            q = re.sub(r"[.,;:]$", "", q)
-            if all(c.find_quote(q, texts[cites[r][1]], False) == "missing" for r in live):
-                problems.append(f'These quoted words are not in the cited source: "{c.clip(q, 160)}"')
-        evidence = []
+        proven = set()
+        for q in c.body_quotes(u):
+            results = {r: match(r, q, *cites[r]) for r in live}
+            good = {r for r, why in results.items() if why is None}
+            proven |= good
+            if not good:
+                problems.append(next(iter(results.values())))
         for r in live:
-            quote, source = cites[r]
-            if quote:
-                evidence.append(quote)
-                continue
-            results = [verify(r, q, source) for q in shown]
-            if not results:
-                problems.append(f"[^{r}] has no quote. Put the exact supporting sentence in the footnote.")
-            elif None not in results:
-                problems.append(results[0])
-            evidence += shown
-        proof = c.plain(" ".join(evidence))
-        if u.kind == "quote" or not proof:
-            continue
-        if cfg["check_numbers"]:
-            have = numbers(proof, True)
-            for key, label in numbers(u.text, False).items():
-                if key not in have:
-                    problems.append(f'The number "{label}" is not in the quote cited for: "{c.clip(u.text)}"')
-        shared = stems(u.text) & stems(proof)
-        if len(shared) < min(cfg["min_shared_words"], len(stems(u.text))):
-            problems.append(f'The quote does not appear to be about this statement: "{c.clip(u.text)}"')
+            if r not in proven and c.body_quotes(u) and len(live) > 1:
+                problems.append(f"[^{r}] does not belong to any quote in its sentence.")
     return problems, []
 
 
-HEADING = """QUOTE CHECK: blocked. Every quote must match its source word for word. Do not quote from memory or from
+HEADING = """QUOTE CHECK: blocked. Every quote must match its source word for word, apart from "..." for words left out and
+[brackets] for words added or swapped. Do not quote from memory or from
 a WebFetch answer, which is a paraphrase. Open the saved page text in .citations/ and copy from there. Sentences that are not next to each other in the source need separate footnotes."""
 
 if __name__ == "__main__":
