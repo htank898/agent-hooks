@@ -4,8 +4,8 @@ Claude Code hooks that refuse insecure Python before it is written. Every check 
 
 ## Install
 
-    /plugin marketplace add htank898/agent-hooks
-    /plugin install python-guard@agent-hooks
+    /plugin marketplace add htank898/context-engineering-tools
+    /plugin install python-guard@context-engineering-tools
 
 To try it from a local copy: `claude --plugin-dir ./plugins/python-guard`
 

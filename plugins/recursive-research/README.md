@@ -9,7 +9,7 @@ Makes any folder readable by agents. It starts at the deepest folders and works 
 
 You need [uv](https://docs.astral.sh/uv/) and a signed-in [Claude Code](https://code.claude.com/docs).
 
-    uv tool install "git+https://github.com/htank898/agent-hooks#subdirectory=plugins/recursive-research"
+    uv tool install "git+https://github.com/htank898/context-engineering-tools#subdirectory=plugins/recursive-research"
 
     recursive-research ~/Documents/Bakery --plan    # what it would cover. Changes nothing
     recursive-research ~/Documents/Bakery           # do it, or bring it up to date
@@ -20,8 +20,8 @@ You need [uv](https://docs.astral.sh/uv/) and a signed-in [Claude Code](https://
 
 Or install the plugin, which holds the same command and a skill that tells Claude when and how to use it:
 
-    /plugin marketplace add htank898/agent-hooks
-    /plugin install recursive-research@agent-hooks
+    /plugin marketplace add htank898/context-engineering-tools
+    /plugin install recursive-research@context-engineering-tools
 
 ## How it works
 
