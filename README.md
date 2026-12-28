@@ -1,6 +1,6 @@
 # agent-hooks
 
-Claude Code hooks that hold agents to rules they would not reliably follow on their own. By Harrison ([@htank898](https://github.com/htank898)).
+Claude Code hooks that hold agents to rules they would not reliably follow on their own.
 
 The coding plugins use linters, patterns and registry lookups, and call no model. The citation plugin uses fixed rules, plus a small model to judge whether a source is primary.
 
