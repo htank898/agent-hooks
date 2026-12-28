@@ -26,7 +26,7 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/primary_hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/scripts/judge_hook.py"
             ],
             "timeout": 180,
             "onFailure": "block"
@@ -74,7 +74,7 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/primary_hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/scripts/judge_hook.py"
             ],
             "timeout": 180,
             "onFailure": "block"
@@ -108,7 +108,7 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/primary_hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/scripts/judge_hook.py"
             ],
             "timeout": 180,
             "onFailure": "block"

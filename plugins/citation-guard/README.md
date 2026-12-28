@@ -1,14 +1,34 @@
 # citation-guard
 
-Three Claude Code hooks that stop a research agent from saving or finishing with a claim that lacks a verified, word-for-word citation to a primary source in your library of accepted materials. The first two use fixed rules and make no model calls. The third uses fixed rules first, then a small model.
+Three Claude Code hooks for research agents. Every claim must be a direct quote, in the text itself, from a primary source in your library of accepted materials. Anything else can't be saved. The first two hooks use fixed rules and make no model calls. The third uses fixed rules first, then a small model.
 
 | Hook | Question it answers | What it does |
 |---|---|---|
-| `claim_hook.py` | Does this sentence need a citation? | Blocks every statement without one. Questions, headings, short labels, "I think" opinions and notes such as "I saved the report" pass. Numbers, "studies show", "because" and similar wording cancel those exemptions. |
-| `quote_hook.py` | Is the citation real? | Opens the source itself and blocks unless the source is in the library, the quote matches word for word, the quote is a full sentence, any number in the claim is in the quote, and the two share key words. |
-| `primary_hook.py` | Is this a primary source for this exact claim? | Blocks quotes in which the source repeats other people's work. Obvious cases ("Smith et al.", "previous studies") are caught by rule. For the rest, a small Claude model reads the quote in its surroundings. |
+| `claim_hook.py` | Is every claim a cited direct quote? | Blocks statements without a quote and a footnote. The writer's own words can only introduce a quote. They can't contain numbers or claims, and are limited to 15 words. Questions, headings, short labels, "I think" opinions and notes such as "I saved the report" pass. |
+| `quote_hook.py` | Does the quote match the source? | Opens the source itself. Blocks unless the source is in the library, the original sentence is in it word for word, and the quote in the text matches that original apart from marked edits. |
+| `judge_hook.py` | Is the source primary, and is the quote faithful? | Blocks quotes in which the source repeats other people's work, and quotes whose cuts, brackets or introduction change what the original means. |
 
-The third hook judges each claim, not each document, because a paper is primary for its own results and secondary for what it cites. It runs when the agent saves or finishes, not at session end, because Claude Code can't send work back after a session has ended. To save usage, it only runs on text that passes the first two hooks, and it reuses its verdicts. If the model can't be reached, the text is blocked.
+A citation looks like this. The reader sees the quote in the text and the untouched original in the footnote:
+
+    The authors found that "[b]reed offers little predictive value for individuals ..."[^1]
+
+    [^1]: "Breed offers little predictive value for individuals, explaining just 9% of variation in behavior." https://example.com/page
+
+If the quote in the text is already one or more full, unedited sentences, the footnote can hold just the address.
+
+## Edited quotes
+
+Two edits are allowed: `...` where words were left out, and `[brackets]` around words that were added or swapped. Fixed rules check that:
+
+- all other words match the original, in the same order
+- no "not", "no", "only", "may", "suggest" or similar word was cut from the middle, swapped or added
+- the quote doesn't start just after a "not" that it depends on
+- no number was changed
+- there are at most 4 edits, and most of the words are the source's own
+
+Rules can't tell whether `[the dogs]` is the right name for "they", or whether a cut hid a condition. So the third hook's model gets the original, the list of edits, the sentence as written and the text around the original, and blocks the quote if the meaning has shifted or it can't tell.
+
+The third hook judges each quote, not each document, because a paper is primary for its own results and secondary for what it cites. It runs when the agent saves or finishes, not at session end, because Claude Code can't send work back after a session has ended. To save usage, it only runs on text that passes the first two hooks, and it reuses its verdicts. If the model can't be reached, the text is blocked.
 
 A small helper, `source_hook.py`, saves the real text of each accepted page after WebFetch. WebFetch usually gives the agent another model's answer about a page, so quotes taken from it are unreliable.
 
@@ -29,18 +49,12 @@ The hooks check only this plugin's two agents. The rest of your Claude Code work
 - **Quote-only chatbot:** in your project, run `python3 <plugin folder>/scripts/ask.py "your question"`. It prints an answer only if every word is a verified quote.
 - **Check a file by hand or in CI:** `python3 <plugin folder>/scripts/check.py essay.md`. It exits with 1 if anything fails.
 
-Citations look like this:
-
-    Ownership is the most unique feature of Rust.[^1]
-
-    [^1]: "One full sentence copied exactly from the source." https://example.com/page
-
 To change a setting from `config/defaults.json`, put it in `.claude/citation-guard.json` in your project. Set `accept_sources` to `any` to allow secondary sources too, and `judge_model` to choose the model for the third hook. Set `library_only` to `false` to accept any public web page.
 
 ## What it cannot guarantee
 
-- **Meaning.** The hooks prove that a quote is real. They cannot prove that it supports the sentence next to it. The quote-only agent avoids this, because it adds no wording of its own.
-- **Primary or secondary.** The third hook's model can be wrong, so its verdicts and reasons are kept in `.citations/primary.json` for you to read.
+- **The model's judgment.** Whether a source is primary and whether an edit is faithful can come down to a small model, which can be wrong. Its verdicts and reasons are kept in `.citations/verdicts.json` for you to read.
+- **What the whole piece implies.** Each quote is checked on its own. Choosing only quotes that favor one side, or asking a loaded question, is not caught.
 - **Opinions.** "I think Rust is elegant" passes. A claim dressed up as an opinion can pass too, so each opinion let through is listed on screen.
 - **Code blocks** marked with a language are not checked.
 - **The final chat message.** Claude Code lets a turn end after 8 blocks in a row. Files are never saved unless they pass, and `ask.py` checks again before printing. A plain chat reply can still appear unverified.

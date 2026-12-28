@@ -18,7 +18,7 @@
     {
       "name": "citation-guard",
       "source": "./plugins/citation-guard",
-      "description": "Hooks that block research claims without a word-for-word citation to a primary source in your library"
+      "description": "Hooks that block research claims unless they are direct quotes from a primary source in your library"
     }
   ]
 }
