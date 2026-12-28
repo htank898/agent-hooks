@@ -21,6 +21,11 @@
       "description": "Hooks that block research claims unless they are direct quotes from a primary source in your library"
     },
     {
+      "name": "file-guard",
+      "source": "./plugins/file-guard",
+      "description": "Hooks that keep files in the folder layout you choose: ACE, PARA, Johnny Decimal, Zettelkasten, data science or your own"
+    },
+    {
       "name": "recursive-research",
       "source": "./plugins/recursive-research",
       "description": "Command and skill that make any folder readable by agents, with a README at every level"
