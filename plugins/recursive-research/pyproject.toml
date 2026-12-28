@@ -1,6 +1,6 @@
 [project]
 name = "recursive-research"
-version = "0.1.0"
+version = "0.2.0"
 description = "Makes any folder readable by agents: Markdown copies of documents and a README at every level"
 license = "MIT"
 requires-python = ">=3.10"

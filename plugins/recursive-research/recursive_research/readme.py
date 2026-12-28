@@ -1,4 +1,5 @@
 """Lay out a README. The words come from Claude; every name, link and listing comes from the folder itself."""
+import os
 import re
 from collections import Counter
 from urllib.parse import quote
@@ -22,14 +23,27 @@ def own_text(text):
     return text[:start if after.strip() else start - int(match[2])] + after
 
 
+def is_ours(text):
+    return bool(START.search(text))
+
+
 def combine(own, block):
     pad = 0 if not own else 1 if own.endswith("\n") else 2
     return f"{own}{chr(10) * pad}<!-- recursive-research:start pad={pad} -->\n{block}\n{END}\n"
 
 
-def render(folder, answer, notes, has_own):
-    """notes maps each folder beneath to its one-line description."""
+def render(folder, answer, notes, paths, source="", behind=False):
+    """notes maps each folder beneath to its one-line description, and paths each path beneath to the file it opens."""
+    def link(path, target=None):
+        return f"[{_label(path)}]({_href(target or paths[path], folder.readme.parent)})"
+
+    has_own = bool(folder.own.strip())
     out = ["## Guide to this folder" if has_own else f"# {_plain(folder.name)}", "", _plain(answer["summary"]), ""]
+    if source:
+        note = f"This is a Markdown copy, for reading only. The originals are in `{source}`, in the same layout."
+        out += [f"{note} Make changes there.", ""]
+    if behind:
+        out += ["_Something here has changed since Claude described this folder. The tables below are up to date._", ""]
     if answer["where"]:
         out += ["## Where to look", ""]
         out += [f"- {_plain(w['need'])}: {link(w['path'])}" for w in answer["where"]]
@@ -39,16 +53,16 @@ def render(folder, answer, notes, has_own):
         said = {f["name"]: f["description"] for f in answer["files"]}
         files, groups = group(folder.files)
         for file in files:
-            name = link(file.best.name)
+            name = link(file.best.name, file.best)
             if file.best != file.path:
-                name += f" (copy of {link(file.name)})"
+                name += f" (copy of {link(file.name, file.path)})"
             text = file.note or _plain(said.get(file.name, "")) or "No description."
             out.append(f"| {_cell(name)} | {_cell(text)} | {_size(file.best)} |")
         for suffix, count in groups.items():
             out.append(f"| {count} `{suffix}` files | Not text files. Not read. | |")
         out.append("")
     if folder.folders:
-        out += ["## Folders beneath", "", *_folders(folder, notes), ""]
+        out += ["## Folders beneath", "", *_folders(folder, notes, link), ""]
     out.append("_Written by recursive-research. Anything between its two marker lines is replaced on the next run._")
     return "\n".join(out)
 
@@ -61,7 +75,7 @@ def group(files):
     return kept, groups
 
 
-def _folders(folder, notes):
+def _folders(folder, notes, link):
     """All folders beneath, or only as many levels as fit."""
     levels, level = [], folder.folders
     while level:
@@ -78,8 +92,7 @@ def _folders(folder, notes):
             path = f"{prefix}{below.name}/"
             more = sum(1 for _ in _beneath(below)) if level == depth else 0
             tail = f" ({more} more folders beneath)" if more else ""
-            out.append(f"{'  ' * (level - 1)}- [{_label(path)}]({quote(path)}README.md): "
-                       f"{_plain(notes[below.rel])}{tail}")
+            out.append(f"{'  ' * (level - 1)}- {link(path)}: {_plain(notes[below.rel])}{tail}")
             if level < depth:
                 add(below, path, level + 1)
 
@@ -93,9 +106,11 @@ def _beneath(folder):
         yield from _beneath(below)
 
 
-def link(path):
-    target = path + "README.md" if path.endswith("/") else path
-    return f"[{_label(path)}]({quote(target)})"
+def _href(target, start):
+    try:
+        return quote(os.path.relpath(target, start).replace(os.sep, "/"))
+    except ValueError:  # Windows, on another drive
+        return target.as_uri()
 
 
 def _label(path):

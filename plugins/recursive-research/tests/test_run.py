@@ -37,19 +37,21 @@ print(json.dumps({"is_error": False, "structured_output": answer, "total_cost_us
 ''' % sys.executable
 
 
-class RunTest(unittest.TestCase):
+class Base(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         base = Path(temp.name).resolve()
         self.root, self.log = base / "Harbor Bakery", base / "log"
         self.root.mkdir()
+        self.home = base / "home"
+        self.home.mkdir()
         sample.build(self.root)
         fake = base / "bin" / "claude"
         fake.parent.mkdir()
         fake.write_text(FAKE)
         fake.chmod(0o755)
-        env = {"PATH": f"{fake.parent}:{os.environ['PATH']}", "FAKE_LOG": str(self.log)}
+        env = {"PATH": f"{fake.parent}:{os.environ['PATH']}", "FAKE_LOG": str(self.log), "HOME": str(self.home)}
         patch = mock.patch.dict(os.environ, env)
         patch.start()
         self.addCleanup(patch.stop)
@@ -73,6 +75,8 @@ class RunTest(unittest.TestCase):
     def snapshot(self):
         return {str(p.relative_to(self.root)): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
 
+
+class RunTest(Base):
     def test_bottom_up_with_one_session_each(self):
         self.assertEqual(self.run_it(), 0, self.out)
         asked = self.asked()

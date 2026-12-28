@@ -15,6 +15,8 @@ OFFICE = {".docx", ".pptx", ".xlsx", ".xlsm", ".pdf", ".msg", ".epub"}
 LEGACY = {".doc": "docx", ".docm": "docx", ".rtf": "docx", ".odt": "docx", ".ppt": "pptx", ".pptm": "pptx",
           ".odp": "pptx", ".xls": "xlsx", ".ods": "xlsx"}
 SUFFIXES = OFFICE | set(LEGACY)
+# Already text. Copied only into a context folder, so that it holds every document.
+TEXT = {".md", ".markdown", ".txt", ".text", ".rst", ".csv", ".tsv", ".html", ".htm"}
 MARK = re.compile(r"<!-- recursive-research copy v=(\d+) source=(\w+) body=(\w+) -->\n")
 MAX_FORMULAS = 200
 _soffice_lock = threading.Lock()
@@ -51,8 +53,8 @@ def body(copy):
     return text.split("\n\n", 1)[-1] if text.startswith("> Readable copy of ") else text
 
 
-def write_copy(source, copy, source_digest):
-    if copy.is_symlink() or (copy.exists() and is_edited(copy)):
+def write_copy(source, copy, source_digest, overwrite=False):
+    if copy.is_symlink() or (not overwrite and copy.exists() and is_edited(copy)):
         raise ConvertError(f"has a hand-edited copy, {copy.name}, which was left alone")
     try:
         content = to_markdown(source)
@@ -63,6 +65,7 @@ def write_copy(source, copy, source_digest):
     text = (f"> Readable copy of `{source.name}`. Change the original, not this copy: "
             f"recursive-research writes it again.\n\n{content.strip()}\n")
     text = text.encode("utf-8", "replace").decode("utf-8")
+    copy.parent.mkdir(parents=True, exist_ok=True)
     files.write(copy, f"<!-- recursive-research copy v={VERSION} source={source_digest} body={files.digest(text)} -->\n{text}")
 
 
@@ -71,6 +74,13 @@ def to_markdown(path):
     if suffix in LEGACY:
         with tempfile.TemporaryDirectory() as temp:
             return to_markdown(_modernize(path, LEGACY[suffix], Path(temp)))
+    if suffix in TEXT and suffix not in (".html", ".htm"):
+        text = files.read_text(path)
+        if suffix in (".csv", ".tsv"):
+            fence = "`" * (max(map(len, re.findall("`+", text)), default=2) + 1)
+            fence = max(fence, "```", key=len)
+            text = f"{fence}{suffix[1:]}\n{text.rstrip()}\n{fence}"
+        return text
     if suffix in (".xlsx", ".xlsm"):
         return _workbook(path)
 
