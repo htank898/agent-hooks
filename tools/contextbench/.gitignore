@@ -4,3 +4,4 @@ __pycache__/
 results/
 contextbench-data/
 .pytest_cache/
+build/
