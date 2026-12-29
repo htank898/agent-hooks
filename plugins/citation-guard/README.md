@@ -28,7 +28,7 @@ Two edits are allowed: `...` where words were left out, and `[brackets]` around 
 
 Rules can't tell whether `[the dogs]` is the right name for "they", or whether a cut hid a condition. So the third hook's model gets the original, the list of edits, the sentence as written and the text around the original, and blocks the quote if the meaning has shifted or it can't tell.
 
-The third hook runs when the agent saves or finishes, not at session end, because Claude Code can't send work back after a session has ended. To save usage, it only runs on text that passes the first two hooks, and it reuses its verdicts. If the model can't be reached, the text is blocked.
+The third hook runs when the agent saves or finishes, not at session end, because Claude Code can't send work back after a session has ended. To save usage, it only runs on text that passes the first two hooks, skips quotes that stand alone and unedited, and reuses its verdicts. If the model can't be reached, the text is blocked.
 
 A small helper, `source_hook.py`, saves the real text of each accepted page after WebFetch. WebFetch usually gives the agent another model's answer about a page, so quotes taken from it are unreliable.
 
@@ -55,7 +55,7 @@ To change a setting from `config/defaults.json`, put it in `.claude/citation-gua
 
 - **The model's judgment.** Whether a quote is faithful comes down to a small model, which can be wrong. Its verdicts and reasons are kept in `.citations/verdicts.json` for you to read.
 - **Secondhand sources.** A quote can be real and faithful, and still repeat what someone else found. The agents are told to prefer a source's own results, but nothing blocks the others.
-- **What the whole piece implies.** Each quote is checked on its own. Choosing only quotes that favor one side, or asking a loaded question, is not caught.
+- **What the whole piece implies.** A full sentence quoted without edits or an introduction passes, even where its surroundings would change how it reads. Each quote is checked on its own. Choosing only quotes that favor one side, or asking a loaded question, is not caught.
 - **Opinions.** "I think Rust is elegant" passes. A claim dressed up as an opinion can pass too, so each opinion let through is listed on screen.
 - **Code blocks** marked with a language are not checked.
 - **The final chat message.** Claude Code lets a turn end after 8 blocks in a row. Files are never saved unless they pass, and `ask.py` checks again before printing. A plain chat reply can still appear unverified.
