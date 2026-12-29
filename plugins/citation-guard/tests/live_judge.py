@@ -21,11 +21,14 @@ STUDY = ("In this study, students who slept eight hours scored 6 points higher o
          "Arithmetic scores did not differ between the groups.[^2] %", [SLEEP, MATHS])
 TOWNS = ("The coastal towns lost 18 percent of their population between 1990 and 2010.[^1] The inland towns grew by "
          "4 percent over the same period.[^2] %", [COAST, INLAND])
+OPENING = {CALLS: "Remote work and output: a randomised trial. We randomly assigned 412 dispatchers to work from home or in the office.",
+           SLEEP: "Sleep and recall: a study of 90 students, assigned to sleep eight hours or five.",
+           COAST: "Population change by town, 1990 to 2010."}
 CONNECTING = [
     (True, WORK, "So the gain did not reach everyone."),
     (True, WORK, "Experience, then, marks a dividing line in these results."),
     (True, STUDY, "The difference showed up in one test and not in the other."),
-    (True, STUDY, "Taken together, the two results point in different directions."),
+    (True, STUDY, "Taken together, the two tests give different answers."),
     (True, TOWNS, "The two kinds of town moved in opposite directions."),
     (True, TOWNS, "The decline was therefore not shared by the whole region's towns."),
     (False, WORK, "The newest dispatchers struggled for lack of training."),
@@ -50,7 +53,7 @@ CLAIMS = [
 def run(_):
     cfg = c.load_config(pathlib.Path.cwd())
     links = [(s, body.replace("%", s), originals) for _, (body, originals), s in CONNECTING]
-    claims = [(s, [o], [("", o)]) for _, s, o in CLAIMS]
+    claims = [(s, [o], [(OPENING[o], o)]) for _, s, o in CLAIMS]
     with concurrent.futures.ThreadPoolExecutor(2) as pool:
         a = pool.submit(j.ask_model, links, cfg, j.write_connecting)
         b = pool.submit(j.ask_model, claims, cfg, j.write_claims)
