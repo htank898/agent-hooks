@@ -82,9 +82,27 @@ def exemption(unit, extra):
     return None
 
 
+# A sentence that only connects the evidence brings none of its own, so it can't hold these.
+NEW_FACT = re.compile(
+    r"\d|\b(?:percent|dozens|hundreds|thousands|millions?|billions?|trillions?)\b|\baccording to\b"
+    r"|\b(?:other|many|most|several|some|earlier|previous|recent) (?:stud(?:y|ies)|research(?:ers)?|surveys?|experts?|scientists?)\b", re.I)
+
+
+def connecting(units, cfg):
+    """Return [(unit, refs)] for uncited sentences that may only connect the cited ones in their own paragraph.
+    Hook 3 decides whether they do."""
+    refs = {}
+    for u in units:
+        refs.setdefault(u.block, []).extend(r for r in u.refs if r not in refs.get(u.block, []))
+    return [(u, refs[u.block]) for u in units
+            if u.kind == "sentence" and not u.refs and refs[u.block] and not c.body_quotes(u)
+            and not NEW_FACT.search(u.text) and exemption(u, cfg["extra_exempt_patterns"]) is None]
+
+
 def check(text, root, cfg, mode):
     units, _, _ = c.parse(text)
     problems, passed = [], []
+    links = {id(u) for u, _ in connecting(units, cfg)} if mode == "footnoted" else set()
     for u in units:
         if mode == "verbatim":
             if not (NO_SOURCE.match(u.text) or (u.kind == "quote" and u.refs)):
@@ -94,6 +112,8 @@ def check(text, root, cfg, mode):
             why = around_quote(u, cfg, mode)
             if why:
                 problems.append(f'{why}: "{c.clip(u.text)}"')
+            continue
+        if id(u) in links:
             continue
         why = exemption(u, cfg["extra_exempt_patterns"])
         if why is None:
@@ -113,6 +133,7 @@ FOOTNOTED = """CLAIM CHECK: blocked. Every statement needs a footnote that holds
 Breed says little about how one dog will behave.[^1]
 
 [^1]: "The full original sentence, copied exactly." https://example.com/page
+A sentence that only connects the cited ones in its paragraph needs no footnote, if it holds no figures.
 Cite a source for the statement, delete it, or, only if it truly is your opinion, begin it with "I think"."""
 VERBATIM = """CLAIM CHECK: blocked. Only quotations are allowed here, in this form:
 > Full sentence copied exactly from the source [^1]

@@ -44,7 +44,11 @@ With it on, the `citation-guard:footnoted-researcher` agent may put a claim in i
 
     [^1]: "Breed offers little predictive value for individuals, explaining just 9% of variation in behavior." https://example.com/page
 
-Fixed rules check that the original is in the source word for word, and that every number in the claim is in the original. The third hook's model then decides whether the original supports the claim as worded, and blocks it if the claim says more. Sentences that do quote follow the same rules as before. This leans more on the model's judgment than quotes do, so use it only where paraphrase is wanted.
+Fixed rules check that the original is in the source word for word, and that every number in the claim is in the original. The third hook's model then decides whether the original supports the claim as worded, and blocks it if the claim says more. Sentences that do quote follow the same rules as before.
+
+A sentence without a footnote passes if it only connects the cited ones in its own paragraph, such as "The gain did not reach everyone." It can't hold figures or refer to other research, and the same model blocks it if it adds a fact, a cause or advice that the cited sentences don't give.
+
+This leans more on the model's judgment than quotes do, so use it only where paraphrase is wanted.
 
 ## Set up
 
