@@ -33,7 +33,7 @@ class Gate(unittest.TestCase):
             "# list\nhttps://example.org/docs/\nhttps://example.org/one\n", encoding="utf-8")
 
     def hook(self, name, event, *flags):
-        agent = "quote-only" if "--verbatim" in flags else "cited-researcher"
+        agent = "quote-only" if "--verbatim" in flags else "footnoted-researcher" if "--footnoted" in flags else "cited-researcher"
         event = {"cwd": str(self.root), "agent_type": f"citation-guard:{agent}", **event}
         run = subprocess.run([sys.executable, HOOKS / name], input=json.dumps(event), text=True,
                              capture_output=True, env={**os.environ, "CLAUDE_PROJECT_DIR": str(self.root)})
@@ -243,6 +243,36 @@ class Gate(unittest.TestCase):
         self.blocks("# Rust is safe\n\n" + good, "Not a cited quotation", "--verbatim")
         self.blocks(good.replace("were", "are"), "NOT in", "--verbatim")
 
+    # ---- footnoted mode
+    def test_footnoted(self):
+        claim = "Most of the vulnerabilities were memory safety issues.[^1]\n\n"
+        self.blocks(claim + OK, "Paraphrase, not a direct quote", "--footnoted")  # off until the project allows it
+        (self.root / ".claude").mkdir()
+        (self.root / ".claude/citation-guard.json").write_text('{"allow_own_words": true}')
+        self.blocks(claim + OK, "Paraphrase, not a direct quote")  # the other agents stay as they are
+        self.passes(claim + OK, "--footnoted")
+        self.passes(self.quote("About 70% of the vulnerabilities were memory safety issues."), "--footnoted")
+        self.blocks("Rust is a safe language.", "Needs a citation", "--footnoted")
+        self.blocks(claim + "[^1]: library/page.html", "must hold the full original", "--footnoted")
+        self.blocks(claim + OK.replace("70", "90"), "NOT in", "--footnoted")
+        self.blocks("Some 80% of the vulnerabilities were memory safety issues.[^1]\n\n" + OK, "number 80", "--footnoted")
+        self.passes("Some 70% of the vulnerabilities were memory safety issues.[^1]\n\n" + OK, "--footnoted")
+
+    def test_a_footnoted_claim_is_judged_once(self):
+        text = "Most of the vulnerabilities were memory safety issues.[^1]\n\n" + OK
+        for supported in (True, False):
+            asked = []
+
+            def ask(items, cfg, write=None):
+                asked.append(write(items))
+                return [{"faithful": supported, "reason": "Because."} for _ in items]
+            shutil.rmtree(self.root / ".citations", ignore_errors=True)
+            for _ in range(2):  # the second time the verdict is reused
+                problems = judge_hook.check(text, self.root, citelib.load_config(), "footnoted", ask)[0]
+                self.assertEqual(problems == [], supported)
+            self.assertEqual(len(asked), 1)
+            self.assertIn("<claim>Most of the vulnerabilities", asked[0])
+
     # ---- faithful
     def judged(self, original, faithful=True, shown=None):
         asked = []
@@ -285,7 +315,7 @@ class Gate(unittest.TestCase):
     def test_a_skipped_item_is_asked_again_once(self):
         calls, real = [], judge_hook.ask_once
 
-        def once(items, cfg):
+        def once(items, cfg, write):
             calls.append(len(items))
             keep = items[:1] if len(calls) == 1 or stubborn else items
             return {} if stubborn and len(calls) > 1 else {n: {"reason": i} for n, i in enumerate(keep)}

@@ -24,6 +24,20 @@ def guard(event, root, cfg):
             raise c.Refuse(f"QUOTE CHECK: {name}/ is read-only for you. Sources and checks cannot be edited.")
 
 
+NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def own_words(unit, refs, cites):
+    """A claim in the writer's own words: the originals must be there to hold it against, and its numbers must be theirs."""
+    bare = [r for r in refs if not cites[r][0]]
+    if bare:
+        return [f'[^{r}] must hold the full original sentence and then the address, because the claim is in your own '
+                f'words: "{c.clip(unit.text)}"' for r in bare]
+    theirs = {n.replace(",", "") for r in refs for n in NUMBER.findall(c.plain(cites[r][0]))}
+    odd = [n for n in NUMBER.findall(unit.text) if n.replace(",", "") not in theirs]
+    return [f'The number {odd[0]} is not in the original it cites: "{c.clip(unit.text)}"'] if odd else []
+
+
 def check(text, root, cfg, mode):
     units, defs, dupes = c.parse(text)
     problems = [f"[^{d}] is defined more than once." for d in dupes]
@@ -95,6 +109,9 @@ def check(text, root, cfg, mode):
         live = [r for r in u.refs if r in cites and cites[r][1] in texts]
         if not live or len(live) != len(u.refs) or failed & set(live):
             continue  # already reported above
+        if mode == "footnoted" and not c.body_quotes(u):
+            problems += own_words(u, live, cites)
+            continue
         proven = set()
         for q in c.body_quotes(u):
             results = {r: match(r, q, *cites[r]) for r in live}
