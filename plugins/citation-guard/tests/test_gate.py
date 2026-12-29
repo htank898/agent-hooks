@@ -228,6 +228,8 @@ class Gate(unittest.TestCase):
         own = self.root / ".claude/citation-guard.json"
         own.write_text('{"min_quote_words": 50}')
         self.blocks(self.quote("About 70% of the vulnerabilities were memory safety issues."), "minimum 50")
+        own.write_text('{"accept_sources": "primary"}')  # from before 0.3.0
+        self.passes("Hello there?")
         own.write_text('{"min_quote_wrods": 1}')
         self.assertIn("CRASH", self.both("Hello there?"))
 
@@ -241,13 +243,13 @@ class Gate(unittest.TestCase):
         self.blocks("# Rust is safe\n\n" + good, "Not a cited quotation", "--verbatim")
         self.blocks(good.replace("were", "are"), "NOT in", "--verbatim")
 
-    # ---- primary and faithful
-    def judged(self, original, primary=True, faithful=True, shown=None):
+    # ---- faithful
+    def judged(self, original, faithful=True, shown=None):
         asked = []
 
         def ask(items, cfg):
             asked.extend(items)
-            return [{"primary": primary, "faithful": faithful, "reason": "Because."} for _ in items]
+            return [{"faithful": faithful, "reason": "Because."} for _ in items]
         (self.root / "library/study.txt").write_text(
             "A study of dogs\n\nPrevious studies found that dogs like cheese. Dogs like cheese more than bread (Smith 2001). "
             "Dogs prefer soft cheese to hard cheese [4]. Contrary to Lee et al. dogs disliked the blue cheese.\n\n"
@@ -256,21 +258,48 @@ class Gate(unittest.TestCase):
         text = f'The authors write: "{shown or original}"[^1]\n\n[^1]: "{original}" library/study.txt'
         return judge_hook.check(text, self.root, citelib.load_config(), "essay", ask)[0], asked
 
-    def test_sentences_that_credit_others_need_no_model(self):
+    def test_secondhand_sentences_are_not_blocked(self):
         for q in ("Previous studies found that dogs like cheese.", "Dogs like cheese more than bread (Smith 2001).",
-                  "Dogs prefer soft cheese to hard cheese [4].", "Contrary to Lee et al. dogs disliked the blue cheese."):
+                  "Dogs prefer soft cheese to hard cheese [4]."):
             with self.subTest(q):
                 problems, asked = self.judged(q)
-                self.assertTrue(problems)
-                self.assertFalse(asked)
+                self.assertEqual((problems, len(asked)), ([], 1))
 
-    def test_model_decides_the_rest_once(self):
+    def test_model_decides_once(self):
         q = "We found that dogs chose cheese in every trial."
         problems, asked = self.judged(q)
         self.assertEqual((problems, len(asked)), ([], 1))
         self.assertEqual(self.judged(q), ([], []))  # verdict reused
-        problems, _ = self.judged("In the present study, dogs chose cheese over bread, unlike in previous research.", primary=False)
-        self.assertIn("not a primary source", problems[0])
+
+    def test_an_unedited_quote_on_its_own_needs_no_model(self):
+        self.judged("We found that dogs chose cheese in every trial.")
+
+        def ask(items, cfg):
+            self.fail("the model was asked")
+        text = '"We found that dogs chose cheese in every trial."[^1]\n\n[^1]: library/study.txt'
+        self.assertEqual(judge_hook.check(text, self.root, citelib.load_config(), "essay", ask)[0], [])
+        (self.root / "library/said.txt").write_text('The team said "never again" to the plan.')
+        text = '"The team said \'never again\' to the plan."[^1]\n\n[^1]: library/said.txt'
+        self.assertEqual(judge_hook.check(text, self.root, citelib.load_config(), "essay", ask)[0], [])
+
+    def test_a_skipped_item_is_asked_again_once(self):
+        calls, real = [], judge_hook.ask_once
+
+        def once(items, cfg):
+            calls.append(len(items))
+            keep = items[:1] if len(calls) == 1 or stubborn else items
+            return {} if stubborn and len(calls) > 1 else {n: {"reason": i} for n, i in enumerate(keep)}
+        judge_hook.ask_once = once
+        try:
+            stubborn = False
+            self.assertEqual([v["reason"] for v in judge_hook.ask_model(["a", "b", "c"], {})], ["a", "b", "c"])
+            self.assertEqual(calls, [3, 2])
+            stubborn = True
+            calls.clear()
+            with self.assertRaises(RuntimeError):
+                judge_hook.ask_model(["a", "b"], {})
+        finally:
+            judge_hook.ask_once = real
 
     def test_unfaithful_edit(self):
         problems, asked = self.judged("We found that dogs chose cheese in every trial.", faithful=False,
@@ -285,7 +314,7 @@ class Gate(unittest.TestCase):
         self.judged("We found that dogs chose cheese in every trial.")
         os.remove(self.root / ".citations/verdicts.json")
         event = {"hook_event_name": "Stop", "last_assistant_message":
-                 '"We found that dogs chose cheese in every trial."[^1]\n\n[^1]: library/study.txt'}
+                 'The authors write: "We found that dogs chose cheese in every trial."[^1]\n\n[^1]: library/study.txt'}
         bad = self.root / "bin"
         bad.mkdir()
         (bad / "claude").write_text("#!/bin/sh\necho broken\n")
