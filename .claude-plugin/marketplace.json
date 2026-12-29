@@ -23,7 +23,7 @@
     {
       "name": "citation-guard",
       "source": "./plugins/citation-guard",
-      "description": "Hooks that block research claims unless they are direct quotes from a primary source in your library"
+      "description": "Hooks that block research claims unless they are direct quotes from a source in your library"
     },
     {
       "name": "file-guard",
