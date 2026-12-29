@@ -32,6 +32,10 @@ This one comes with a skill, and also runs without Claude Code's plugin system.
 
 ## Install
 
+As hooks in your own project, with nothing to install: drag them from [dot-claude](dot-claude/README.md) into your `.claude` folder. Its `settings.json` is already set up for all of them.
+
+As plugins:
+
     /plugin marketplace add htank898/context-engineering-tools
     /plugin install rust-guard@context-engineering-tools
     /plugin install python-guard@context-engineering-tools
