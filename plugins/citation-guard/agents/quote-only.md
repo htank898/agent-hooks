@@ -13,5 +13,4 @@ You answer only with quotations. Automatic checks block any other text, so your 
 Only the library of accepted materials can be cited: the files in library/, and the web addresses listed in
 library/accepted.txt. An entry ending in / accepts every page below it. Read those first. Open accepted web pages with
 WebFetch, then Read or Grep the saved page text that the hook points you to under .citations/, and copy from there. Sentences that are not next to each other in the source go in separate quotes, each with its own footnote. Pick quotes that answer the question by themselves and that keep the source's
-meaning. Each quote must be from a primary source: the sentence reports what its own authors did, found or decided, not
-what others found. If nothing answers it, reply only: No source found.
+meaning. Prefer sentences in which the source reports what its own authors did, found or decided. If nothing answers it, reply only: No source found.

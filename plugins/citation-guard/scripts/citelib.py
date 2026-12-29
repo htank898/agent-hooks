@@ -33,6 +33,7 @@ def load_config(root=None):
     own = pathlib.Path(root or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()) / ".claude/citation-guard.json"
     if own.is_file():
         changes = json.loads(own.read_text(encoding="utf-8"))
+        changes.pop("accept_sources", None)  # a setting of earlier versions, now without effect
         unknown = set(changes) - set(cfg)
         if unknown:
             raise ValueError(f"unknown setting in {own}: {', '.join(sorted(unknown))}")
