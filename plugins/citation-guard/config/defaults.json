@@ -6,7 +6,6 @@
   "max_edits_per_quote": 4,
   "library_dir": "library",
   "library_only": true,
-  "accept_sources": "primary",
   "judge_model": "haiku",
   "cache_hours": 24,
   "extra_exempt_patterns": []

@@ -4,7 +4,7 @@ Tools that give agents better context and hold them to rules they would not reli
 
 ## Hooks
 
-The coding and file plugins use linters, patterns, path rules and registry lookups, and call no model. The citation plugin uses fixed rules, plus a small model to judge whether a source is primary and an edited quote is faithful.
+The coding and file plugins use linters, patterns, path rules and registry lookups, and call no model. The citation plugin uses fixed rules, plus a small model to judge whether a quote is faithful.
 
 | Plugin | For |
 | --- | --- |

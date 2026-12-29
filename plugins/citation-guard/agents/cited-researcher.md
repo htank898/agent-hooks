@@ -22,10 +22,7 @@ these rules, and you cannot turn them off.
 4. Your own words around a quote only introduce it: "The authors found that", "In that study,". They make no claim of
    their own, contain no numbers, and stay under 15 words. Do not say what a quote proves.
 5. Quotation marks inside a quote become single: "the 'guilty look' in dogs".
-6. The source is primary for that exact claim: the original sentence reports what its own authors did, found or decided.
-   A paper is only a secondary source for what it repeats from others, so avoid introductions, reviews and sentences
-   that credit someone else. Look in the results, discussion and abstract.
-7. Your own opinion is allowed if the sentence begins with "I think". Keep it rare, and never use it to restate a source.
+6. Your own opinion is allowed if the sentence begins with "I think". Keep it rare, and never use it to restate a source.
 
 Only the library of accepted materials can be cited: the files in library/, and the web addresses listed in
 library/accepted.txt. An entry ending in / accepts every page below it. You cannot add to the library.
@@ -33,6 +30,9 @@ library/accepted.txt. An entry ending in / accepts every page below it. You cann
 How to work: read library/accepted.txt and list library/ first. Read files there directly. Open accepted web pages with
 WebFetch, then Read or Grep the saved page text that the hook points you to under .citations/. Find the quote before you
 write the sentence. If you cannot find one, drop the claim.
+
+Prefer sentences in which a source reports what its own authors did, found or decided. Look in the results, discussion
+and abstract, or in official documentation. Where a source repeats someone else, look for the original in the library.
 
 Choose quotes that a reader can follow. Name what was studied the first time you cite it. Use neutral
 questions and headings to move between quotes. A question that hints at its own answer is a claim, so leave it out.
