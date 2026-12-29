@@ -273,6 +273,29 @@ class Gate(unittest.TestCase):
             self.assertEqual(len(asked), 1)
             self.assertIn("<claim>Most of the vulnerabilities", asked[0])
 
+    def test_connecting_sentences(self):
+        cited = "Most of the vulnerabilities were memory safety issues.[^1] "
+        (self.root / ".claude").mkdir()
+        (self.root / ".claude/citation-guard.json").write_text('{"allow_own_words": true}')
+        link = "One kind of mistake stands out."
+        event = lambda text: {"hook_event_name": "Stop", "last_assistant_message": text}
+        claim = lambda text, *flags: self.hook("claim_hook.py", event(text), *flags)
+        self.assertEqual(claim(cited + link + "\n\n" + OK, "--footnoted"), "")
+        self.assertIn("Needs a citation", claim(cited + link + "\n\n" + OK))  # not for the other agents
+        self.assertIn("Needs a citation", claim(cited + "\n\n" + link + "\n\n" + OK, "--footnoted"))  # another paragraph
+        for new in ("That is 9 in 10.", "Many studies agree.", "According to experts, it is so."):
+            self.assertIn("Needs a citation", claim(cited + new + "\n\n" + OK, "--footnoted"))
+        for connects in (True, False):
+            shutil.rmtree(self.root / ".citations", ignore_errors=True)
+            prompts = []
+
+            def ask(items, cfg, write=None):
+                prompts.append(write(items))
+                return [{"faithful": connects or write is judge_hook.write_claims, "reason": "Because."} for _ in items]
+            problems = judge_hook.check(cited + link + "\n\n" + OK, self.root, citelib.load_config(self.root), "footnoted", ask)[0]
+            self.assertEqual(problems == [], connects)
+            self.assertIn(f"<sentence>{link}</sentence>", prompts[1])
+
     # ---- faithful
     def judged(self, original, faithful=True, shown=None):
         asked = []
