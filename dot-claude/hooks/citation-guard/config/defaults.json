@@ -1,0 +1,13 @@
+{
+  "files": ["*"],
+  "min_quote_words": 5,
+  "whole_sentence_quotes": true,
+  "max_own_words": 15,
+  "max_edits_per_quote": 4,
+  "allow_own_words": false,
+  "library_dir": "library",
+  "library_only": true,
+  "judge_model": "haiku",
+  "cache_hours": 24,
+  "extra_exempt_patterns": []
+}
