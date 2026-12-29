@@ -37,7 +37,8 @@ CLAIM_PROMPT = """You check footnotes. For each item, decide whether the sentenc
 their own words.
 
 SUPPORTED: the originals, read in the text around them, establish everything that the claim states. Plainer words, a side
-detail left out, and naming what "it" or "they" refers to are all fine.
+detail left out, and naming what "it" or "they" refers to are all fine. So are plainer words for the people studied, when the
+claim itself says that it is about that study.
 NOT SUPPORTED: any part of the claim goes beyond the originals; the claim is stronger, broader or more certain; it drops a
 condition, limit, comparison or exception that matters to the point; it turns a link into a cause, or one study's result
 into a general truth; or the source goes on to reject what it cites.
@@ -54,6 +55,10 @@ sentences that the paragraph cites.
 
 CONNECTS: the sentence only relates, compares, sums up or draws the plain conclusion from what the originals say, or leads
 from one to the next. A reader who has read the originals would learn no new fact from it.
+Read it in its paragraph, in its ordinary sense, as a fair reader would: "it", "the gain" or "this group" means what the
+sentences around it are about, and the figures beside it already give the detail that it leaves out. When one original
+reports a rise overall and another reports that one group did worse, saying that the rise was not shared by all is a
+plain conclusion. A reading that nobody would take from the paragraph is no reason to turn it down.
 DOES NOT CONNECT: it states anything about the world that the originals do not establish; it is stronger, broader or more
 certain than they are; it gives a cause, a reason, a motive or advice that they do not give; or it misstates how they relate.
 Also answer DOES NOT CONNECT if you cannot tell. Set "faithful" to true only for CONNECTS.
