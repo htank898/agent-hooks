@@ -2,8 +2,9 @@
 """Hook 3: is the quote faithful to the source?
 
 A quote is faithful if its cuts, its [brackets] and the words around it leave the source's meaning as it was.
-Rules can't tell, so a small Claude model, without tools, decides. It runs only on text that already passes hooks
-1 and 2, and each verdict is saved and reused."""
+Rules can't tell, so a small Claude model, without tools, decides. A quote that stands alone and unedited has none of
+these, so it needs no verdict. The model runs only on text that already passes hooks 1 and 2, and each verdict is saved
+and reused."""
 import hashlib
 import json
 import os
@@ -74,7 +75,25 @@ def write_prompt(items):
         for n, (sentence, original, changes, head, around) in enumerate(items))
 
 
+def stands_alone(sentence, original, changes):
+    """True if the sentence is nothing but the original in quotation marks."""
+    same = lambda s: s.replace('"', "'").strip("' ")  # inner quotation marks may be single or double
+    return not changes and same(sentence) == same(original)
+
+
 def ask_model(items, cfg):
+    """One verdict for each item. The model sometimes skips one in a long list, so those are asked again once."""
+    found = ask_once(items, cfg)
+    left = [n for n in range(len(items)) if n not in found]
+    if left:
+        again = ask_once([items[n] for n in left], cfg)
+        found.update({left[n]: v for n, v in again.items() if n < len(left)})
+    if any(n not in found for n in range(len(items))):
+        raise RuntimeError("the quote judge skipped an item")
+    return [found[n] for n in range(len(items))]
+
+
+def ask_once(items, cfg):
     prompt = write_prompt(items)
     env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
     with tempfile.TemporaryDirectory() as empty:
@@ -83,12 +102,9 @@ def ask_model(items, cfg):
              "--output-format", "json", "--json-schema", json.dumps(SCHEMA)],
             input=prompt, text=True, capture_output=True, cwd=empty, env=env, timeout=150)
     try:
-        verdicts = {v["id"]: v for v in json.loads(run.stdout)["structured_output"]["verdicts"]}
+        return {v["id"]: v for v in json.loads(run.stdout)["structured_output"]["verdicts"] if v["id"] in range(len(items))}
     except (ValueError, KeyError, TypeError):
         raise RuntimeError("the quote judge gave no answer: " + (run.stderr or run.stdout)[-300:].strip())
-    if set(verdicts) != set(range(len(items))):
-        raise RuntimeError("the quote judge skipped an item")
-    return [verdicts[n] for n in range(len(items))]
 
 
 def check(text, root, cfg, mode, ask=ask_model):
@@ -104,6 +120,8 @@ def judge(cited, root, cfg, ask=ask_model):
     saved = json.loads(store.read_text(encoding="utf-8")) if store.is_file() else {}
     problems, waiting, asked = [], {}, []
     for sentence, ref, original, source, changes in cited:
+        if stands_alone(sentence, original, changes):
+            continue
         body = c.load_source(source, root, cfg)
         key = hashlib.sha256("\0".join((PROMPT, cfg["judge_model"], sentence, original, source, *changes)).encode()).hexdigest()[:24]
         asked.append((key, sentence, ref, source))

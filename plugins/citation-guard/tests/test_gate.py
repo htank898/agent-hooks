@@ -271,6 +271,36 @@ class Gate(unittest.TestCase):
         self.assertEqual((problems, len(asked)), ([], 1))
         self.assertEqual(self.judged(q), ([], []))  # verdict reused
 
+    def test_an_unedited_quote_on_its_own_needs_no_model(self):
+        self.judged("We found that dogs chose cheese in every trial.")
+
+        def ask(items, cfg):
+            self.fail("the model was asked")
+        text = '"We found that dogs chose cheese in every trial."[^1]\n\n[^1]: library/study.txt'
+        self.assertEqual(judge_hook.check(text, self.root, citelib.load_config(), "essay", ask)[0], [])
+        (self.root / "library/said.txt").write_text('The team said "never again" to the plan.')
+        text = '"The team said \'never again\' to the plan."[^1]\n\n[^1]: library/said.txt'
+        self.assertEqual(judge_hook.check(text, self.root, citelib.load_config(), "essay", ask)[0], [])
+
+    def test_a_skipped_item_is_asked_again_once(self):
+        calls, real = [], judge_hook.ask_once
+
+        def once(items, cfg):
+            calls.append(len(items))
+            keep = items[:1] if len(calls) == 1 or stubborn else items
+            return {} if stubborn and len(calls) > 1 else {n: {"reason": i} for n, i in enumerate(keep)}
+        judge_hook.ask_once = once
+        try:
+            stubborn = False
+            self.assertEqual([v["reason"] for v in judge_hook.ask_model(["a", "b", "c"], {})], ["a", "b", "c"])
+            self.assertEqual(calls, [3, 2])
+            stubborn = True
+            calls.clear()
+            with self.assertRaises(RuntimeError):
+                judge_hook.ask_model(["a", "b"], {})
+        finally:
+            judge_hook.ask_once = real
+
     def test_unfaithful_edit(self):
         problems, asked = self.judged("We found that dogs chose cheese in every trial.", faithful=False,
                                       shown="We found that dogs chose [blue cheese] in every trial.")
@@ -284,7 +314,7 @@ class Gate(unittest.TestCase):
         self.judged("We found that dogs chose cheese in every trial.")
         os.remove(self.root / ".citations/verdicts.json")
         event = {"hook_event_name": "Stop", "last_assistant_message":
-                 '"We found that dogs chose cheese in every trial."[^1]\n\n[^1]: library/study.txt'}
+                 'The authors write: "We found that dogs chose cheese in every trial."[^1]\n\n[^1]: library/study.txt'}
         bad = self.root / "bin"
         bad.mkdir()
         (bad / "claude").write_text("#!/bin/sh\necho broken\n")
