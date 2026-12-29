@@ -2,7 +2,8 @@
 """Hook 1: does this sentence make a claim, and is the claim a cited direct quote?
 
 Every statement must be a direct quote with a citation, unless it matches one of the short exemptions
-below. The writer's own words around a quote can only introduce it.
+below. The writer's own words around a quote can only introduce it. In footnoted mode, a statement may also be in the
+writer's own words, if it has a footnote.
 Fixed rules only, no model call."""
 import re
 
@@ -37,11 +38,13 @@ OWN_CLAIM = re.compile(
     r"which means|this means|so that)\b", re.I)
 
 
-def around_quote(unit, cfg):
+def around_quote(unit, cfg, mode):
     """Return what is wrong with the writer's own words in a cited sentence, or None."""
     if unit.kind == "quote":
         return None
     if not c.body_quotes(unit):
+        if mode == "footnoted":
+            return None  # hooks 2 and 3 hold it against the original in its footnote
         return "Paraphrase, not a direct quote"
     own = c.QUOTED.sub(" ", unit.text)
     hit = OWN_CLAIM.search(own)
@@ -88,7 +91,7 @@ def check(text, root, cfg, mode):
                 problems.append(f'Not a cited quotation: "{c.clip(u.text)}"')
             continue
         if u.refs:
-            why = around_quote(u, cfg)
+            why = around_quote(u, cfg, mode)
             if why:
                 problems.append(f'{why}: "{c.clip(u.text)}"')
             continue
@@ -106,6 +109,11 @@ The authors found that "[b]reed offers little predictive value for individuals."
 
 [^1]: "The full original sentence, copied exactly." https://example.com/page
 Quote the source, delete the statement, or, only if it truly is your opinion, begin it with "I think"."""
+FOOTNOTED = """CLAIM CHECK: blocked. Every statement needs a footnote that holds the source's own sentence:
+Breed says little about how one dog will behave.[^1]
+
+[^1]: "The full original sentence, copied exactly." https://example.com/page
+Cite a source for the statement, delete it, or, only if it truly is your opinion, begin it with "I think"."""
 VERBATIM = """CLAIM CHECK: blocked. Only quotations are allowed here, in this form:
 > Full sentence copied exactly from the source [^1]
 
@@ -113,4 +121,4 @@ VERBATIM = """CLAIM CHECK: blocked. Only quotations are allowed here, in this fo
 If nothing supports an answer, reply only: No source found."""
 
 if __name__ == "__main__":
-    c.run_gate(check, {"essay": ESSAY, "verbatim": VERBATIM})
+    c.run_gate(check, {"essay": ESSAY, "footnoted": FOOTNOTED, "verbatim": VERBATIM})

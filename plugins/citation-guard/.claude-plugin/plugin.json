@@ -1,6 +1,6 @@
 {
   "name": "citation-guard",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Hooks that block research claims that are not direct quotes from a source in your library",
   "license": "MIT",
   "author": {
