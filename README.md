@@ -13,6 +13,7 @@ The coding and file plugins use linters, patterns, path rules and registry looku
 | [auto-lint](plugins/auto-lint/README.md) | JavaScript, TypeScript, Go, Python, Rust, Ruby, PHP, shell and C/C++, through their own linters |
 | [citation-guard](plugins/citation-guard/README.md) | Research and essays in verified direct quotes |
 | [file-guard](plugins/file-guard/README.md) | Keeping files in a folder layout you choose: ACE, PARA, Johnny Decimal, Zettelkasten, data science or your own |
+| [skill-guard](plugins/skill-guard/README.md) | Blocking a skill whose files changed after you approved it |
 
 ## Command line tools
 
@@ -37,4 +38,5 @@ This one comes with a skill, and also runs without Claude Code's plugin system.
     /plugin install auto-lint@context-engineering-tools
     /plugin install citation-guard@context-engineering-tools
     /plugin install file-guard@context-engineering-tools
+    /plugin install skill-guard@context-engineering-tools
     /plugin install recursive-research@context-engineering-tools
