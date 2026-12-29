@@ -75,8 +75,9 @@ def words(text):
 class Unit:
     """One sentence, heading, table row or block quote, with the footnotes on it."""
 
-    def __init__(self, kind, raw, before_quote=False):
+    def __init__(self, kind, raw, before_quote=False, block=0):
         self.kind = kind
+        self.block = block  # which paragraph it stands in
         self.refs = REF.findall(raw)
         self.text = plain(REF.sub("", raw))
         self.before_quote = before_quote
@@ -193,9 +194,9 @@ def parse(doc):
         if kind == "text":
             parts = sentences(raw)
             for k, s in enumerate(parts):
-                units.append(Unit("sentence", s, k == len(parts) - 1 and nxt == "quote"))
+                units.append(Unit("sentence", s, k == len(parts) - 1 and nxt == "quote", n))
         elif raw:
-            units.append(Unit(kind, raw))
+            units.append(Unit(kind, raw, block=n))
     return [u for u in units if words(u.text) or u.refs], defs, dupes
 
 
