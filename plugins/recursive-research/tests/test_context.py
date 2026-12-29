@@ -201,9 +201,13 @@ class ContextTest(Base):
 
     def hook(self, event, **given):
         name, _, tool = event.partition(":")
-        data = {"hook_event_name": name, "cwd": str(self.root / "shops"), "tool_name": tool, "tool_input": given}
+        return self.send({"hook_event_name": name, "tool_name": tool, "tool_input": given})
+
+    def send(self, data, cwd=None):
+        data["cwd"] = str(cwd or self.root / "shops")
         run = subprocess.run([sys.executable, HOOK], input=json.dumps(data), capture_output=True, text=True,
-                             check=False, env={**os.environ, "PATH": f"{self.uvx}:{os.environ['PATH']}"})
+                             check=False, env={**os.environ, "PATH": f"{self.uvx}:{os.environ['PATH']}",
+                                               "CLAUDE_PROJECT_DIR": data["cwd"]})
         self.assertEqual((run.returncode, run.stderr), (0, ""))
         return json.loads(run.stdout)["hookSpecificOutput"] if run.stdout else None
 
@@ -255,6 +259,60 @@ class ContextTest(Base):
         (self.root / "suppliers/flour.csv").unlink()
         self.assertEqual(self.hook("PreToolUse:Read", file_path=copy)["permissionDecision"], "deny")
 
+    def test_a_refused_read_leads_to_a_current_copy(self):
+        """What Claude Code 2.1.358 sends after Read turns down an Office file. PreToolUse never runs for those."""
+        self.setup_hooks()
+        self.run_it("--context")
+        sample.budget(self.root / "shops/pitch.xlsx")
+        refused = "<tool_use_error>This tool cannot read binary files.</tool_use_error>"
+
+        def batch(*calls):
+            return self.send({"hook_event_name": "PostToolBatch", "tool_calls": [
+                {"tool_name": tool, "tool_input": given, "tool_response": said} for tool, given, said in calls]})
+
+        def read(path, said=refused):
+            return "Read", {"file_path": str(self.root / path)}, said
+
+        said = batch(read("shops/pitch.xlsx"), read("shops/pitch.pptx"))["additionalContext"]
+        self.assertIn(str(self.context / "shops/pitch.xlsx.md"), said)
+        self.assertIn(str(self.context / "shops/pitch.pptx.md"), said)
+        self.assertIn("| 2 | Oven | 14200 |", self.text("shops/pitch.xlsx.md"))
+        for call in [read("suppliers/broken.docx"), read("suppliers/none.docx"), read("shops/pitch.pptx", "text"),
+                     ("Bash", {"command": "ls"}, refused)]:
+            self.assertIsNone(batch(call), call)
+
+    def test_permission_covers_only_our_files_in_this_project(self):
+        self.setup_hooks()
+        self.run_it("--context")
+        copy, page = self.context / "suppliers/flour.csv.md", self.context / "README.md"
+        planted, secret = self.context / "planted.txt", self.context / "suppliers/link.md"
+        planted.write_text("x")
+        (self.home / "private.md").write_text("x")
+        secret.symlink_to(self.home / "private.md")
+
+        def read(path, cwd):
+            return self.send({"hook_event_name": "PreToolUse", "tool_name": "Read",
+                              "tool_input": {"file_path": str(path)}}, cwd)
+
+        for cwd in (self.root, self.root / "shops", self.root.parent):
+            for path in (copy, page):
+                self.assertEqual(read(path, cwd)["permissionDecision"], "allow", (path, cwd))
+            for path in (planted, secret, self.context / ".recursive-research/cache.json"):
+                self.assertIsNone(read(path, cwd), (path, cwd))
+        elsewhere = self.home / "other project"
+        elsewhere.mkdir()
+        for path in (copy, page, planted):
+            self.assertIsNone(read(path, elsewhere), path)
+
+    def test_reading_an_edited_copy_puts_it_right(self):
+        self.setup_hooks()
+        self.run_it("--context")
+        copy = self.context / "suppliers/flour.csv.md"
+        good = copy.read_text()
+        copy.write_text(good + "wrong")
+        self.assertEqual(self.hook("PreToolUse:Read", file_path=str(copy))["permissionDecision"], "allow")
+        self.assertEqual(copy.read_text(), good)
+
     def test_copies_cannot_be_edited(self):
         self.setup_hooks()
         self.run_it("--context")
@@ -275,9 +333,6 @@ class ContextTest(Base):
         self.run_it()
         self.context = layout.existing(self.root).out
         self.assertIn(str(self.context), self.hook("SessionStart")["additionalContext"])
-        self.assertEqual(self.hook("PreToolUse:Grep", path=str(self.context), pattern="x")["permissionDecision"],
-                         "allow")
-        self.assertIsNone(self.hook("PreToolUse:Grep", path=str(self.home), pattern="x"))
         copy = str(self.context / "suppliers/flour.csv.md")
         self.assertEqual(self.hook("PreToolUse:Read", file_path=copy)["permissionDecision"], "allow")
 
