@@ -8,6 +8,8 @@ Three Claude Code hooks for research agents. Every claim must be a direct quote,
 | `quote_hook.py` | Does the quote match the source? | Opens the source itself. Blocks unless the source is in the library, the original sentence is in it word for word, and the quote in the text matches that original apart from marked edits. |
 | `judge_hook.py` | Is the quote faithful? | Blocks quotes whose cuts, brackets or introduction change what the original means. |
 
+The `footnoted-researcher` agent has a looser rule, described under "Footnoted claims".
+
 A citation looks like this. The reader sees the quote in the text and the untouched original in the footnote:
 
     The authors found that "[b]reed offers little predictive value for individuals ..."[^1]
@@ -32,6 +34,18 @@ The third hook runs when the agent saves or finishes, not at session end, becaus
 
 A small helper, `source_hook.py`, saves the real text of each accepted page after WebFetch. WebFetch usually gives the agent another model's answer about a page, so quotes taken from it are unreliable.
 
+## Footnoted claims
+
+This is off until a project allows it. Put `{"allow_own_words": true}` in `.claude/citation-guard.json` in your project. While it is `false`, every claim must be a direct quote, whichever agent writes.
+
+With it on, the `citation-guard:footnoted-researcher` agent may put a claim in its own words. The claim still needs a footnote with the full original sentence:
+
+    Breed says little about how one dog will behave.[^1]
+
+    [^1]: "Breed offers little predictive value for individuals, explaining just 9% of variation in behavior." https://example.com/page
+
+Fixed rules check that the original is in the source word for word, and that every number in the claim is in the original. The third hook's model then decides whether the original supports the claim as worded, and blocks it if the claim says more. Sentences that do quote follow the same rules as before. This leans more on the model's judgment than quotes do, so use it only where paraphrase is wanted.
+
 ## Set up
 
 Needs Python 3.9 or later, and Claude Code 2.1.295 or later. PDFs also need `pdftotext` (from poppler).
@@ -43,11 +57,12 @@ The third hook starts Claude itself, so Claude Code must be signed in on that co
 
 ## Use
 
-The hooks check only this plugin's two agents. The rest of your Claude Code work is left alone.
+The hooks check only this plugin's three agents. The rest of your Claude Code work is left alone.
 
 - **Essays and reports:** ask Claude to use the `citation-guard:cited-researcher` agent, or start with `claude --agent citation-guard:cited-researcher`.
+- **Reports in your own words, with footnotes:** use `citation-guard:footnoted-researcher`, once the project allows it.
 - **Quote-only chatbot:** in your project, run `python3 <plugin folder>/scripts/ask.py "your question"`. It prints an answer only if every word is a verified quote.
-- **Check a file by hand or in CI:** `python3 <plugin folder>/scripts/check.py essay.md`. It exits with 1 if anything fails.
+- **Check a file by hand or in CI:** `python3 <plugin folder>/scripts/check.py essay.md`. Add `--footnoted` for a text with footnoted claims, in a project that allows them. It exits with 1 if anything fails.
 
 To change a setting from `config/defaults.json`, put it in `.claude/citation-guard.json` in your project. Set `judge_model` to choose the model for the third hook. Set `library_only` to `false` to accept any public web page.
 

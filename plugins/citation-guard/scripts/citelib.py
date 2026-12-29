@@ -24,7 +24,8 @@ DEF = re.compile(r"^ {0,3}\[\^([^\]\s]+)\]:\s*(.*)$")
 QUOTED = re.compile(r'"([^"]+)"')
 
 
-AGENTS = {"citation-guard:cited-researcher": "essay", "citation-guard:quote-only": "verbatim"}
+AGENTS = {"citation-guard:cited-researcher": "essay", "citation-guard:quote-only": "verbatim",
+          "citation-guard:footnoted-researcher": "footnoted"}
 
 
 def load_config(root=None):
@@ -39,6 +40,11 @@ def load_config(root=None):
             raise ValueError(f"unknown setting in {own}: {', '.join(sorted(unknown))}")
         cfg.update(changes)
     return cfg
+
+
+def allowed(mode, cfg):
+    """Claims in the writer's own words need the project's leave. Without it, every claim must be a quote."""
+    return "essay" if mode == "footnoted" and not cfg["allow_own_words"] else mode
 
 
 # ---------------------------------------------------------------- text
@@ -501,6 +507,7 @@ def run_gate(check, heading, guard=None):
             return  # only this plugin's own agents are checked
         root = root_of(event)
         cfg = load_config(root)
+        mode = allowed(mode, cfg)
         if guard:
             guard(event, root, cfg)
         texts = texts_of(event, cfg)
