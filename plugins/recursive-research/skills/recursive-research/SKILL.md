@@ -8,9 +8,9 @@ argument-hint: "[folder]"
 
 The command does the work. It walks the folder in a fixed order, starts one fresh headless Claude session per folder, and rolls the notes up to the top. Do not write or edit the READMEs or the Markdown copies yourself.
 
-    uvx --from "${CLAUDE_PLUGIN_ROOT}" recursive-research FOLDER
+    uv run --locked --isolated --no-dev --no-editable --no-python-downloads --project "${CLAUDE_PLUGIN_ROOT}" recursive-research FOLDER
 
-It needs [uv](https://docs.astral.sh/uv/) and a signed-in `claude` command.
+It needs [uv](https://docs.astral.sh/uv/), Python 3.10 or later and a signed-in `claude` command.
 
 ## Document a folder
 
