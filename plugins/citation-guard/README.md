@@ -86,3 +86,5 @@ Accepted web pages are kept for 24 hours in `.citations/`, with the time and a f
 ## Tests
 
 `python3 -m unittest discover plugins/citation-guard/tests`
+
+Those use scripted answers. `python3 plugins/citation-guard/tests/live_judge.py 5` tries the prompts of the third hook on a real model, and shows how often each verdict was right.
