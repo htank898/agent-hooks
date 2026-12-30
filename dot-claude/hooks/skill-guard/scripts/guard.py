@@ -116,7 +116,7 @@ def approve(wanted, cwd, project):
             lines.append(f"{unit.label}: approved, {len(files)} file(s)")
         approved[unit.key] = files
     save(approved)
-    return "skill-guard:\n" + "\n".join("- " + line for line in lines)
+    return "skill-guard: " + lines[0] if len(lines) == 1 else "skill-guard:\n" + "\n".join("- " + line for line in lines)
 
 
 def status(approved, cwd, project):
@@ -150,7 +150,10 @@ def before_tool(event, cwd, project):
 
 def before_expansion(event, cwd, project):
     name = event.get("command_name", "").removeprefix("/")
-    reason = approve(event.get("command_args", "").strip(), cwd, project) if name == APPROVE else problem(name, cwd, project)
+    if name == APPROVE:  # ends the turn with an answer, so nothing goes to the model
+        print(json.dumps({"continue": False, "stopReason": approve(event.get("command_args", "").strip(), cwd, project)}))
+        return
+    reason = problem(name, cwd, project)
     if reason:
         print(json.dumps({"decision": "block", "reason": reason}))
 
