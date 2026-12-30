@@ -1,0 +1,12 @@
+{
+  "name": "context-engine",
+  "version": "0.1.0",
+  "description": "Keeps a project's context current and readable for agents: watches what changes, turns documents into Markdown, describes every folder, and remembers what was learned",
+  "license": "MIT",
+  "homepage": "https://github.com/htank898/context-engineering-tools/tree/main/hooks/context-engine",
+  "repository": "https://github.com/htank898/context-engineering-tools",
+  "author": {
+    "name": "Harrison"
+  },
+  "keywords": ["context", "memory", "documentation", "open-knowledge-format", "hooks"]
+}
