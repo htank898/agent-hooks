@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent.parent / "hooks/guard"
+ROOT = pathlib.Path(__file__).resolve().parent.parent.parent / "context-engine/parts/guard"
 
 
 class Space:

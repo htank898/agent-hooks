@@ -17,7 +17,7 @@ def build(target):
     if not plugin.exists():
         shutil.copytree(REPO / "template", target, dirs_exist_ok=True)
     shutil.rmtree(plugin, ignore_errors=True)
-    shutil.copytree(REPO / "hooks/context-engine", plugin, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(REPO / "context-engine", plugin, ignore=shutil.ignore_patterns("__pycache__"))
 
 
 if __name__ == "__main__":

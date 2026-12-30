@@ -8,7 +8,7 @@ import pathlib
 import re
 import sys
 
-BUNDLE = pathlib.Path(__file__).resolve().parent.parent / "hooks" / "context-engine"
+BUNDLE = pathlib.Path(__file__).resolve().parent.parent / "context-engine"
 MANIFEST = BUNDLE / ".claude-plugin" / "plugin.json"
 
 

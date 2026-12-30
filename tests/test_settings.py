@@ -117,20 +117,6 @@ def test_auto_lint(project):
     assert blocked([r for r in project.run("Stop", last_assistant_message="Done.") if "auto-lint" in r[1]], "F821")
 
 
-def test_file_guard(project):
-    (project.claude / "file-guard.json").write_text('{"layout": "para"}')
-    assert blocked(project.write("stray.md", "x"), "file-guard")
-
-
-def test_guard(project):
-    skill = project.claude / "skills/file-layout/SKILL.md"
-    done = project.run("UserPromptExpansion", command_name="approve", command_args="file-layout")
-    assert any(json.loads(text or "{}").get("continue") is False and "approved, " in text for _, text in done)
-    assert not blocked(project.tool("Skill", skill="file-layout"), "guard blocked")
-    skill.write_text(skill.read_text() + "more\n")
-    assert blocked(project.tool("Skill", skill="file-layout"), "/approve file-layout")
-
-
 def test_citation_guard_checks_its_agents_only(project):
     claim = "Dogs are the best animals, and 90% of people agree.\n"
     for agent in (REPO / "hooks/citation-guard/agents").glob("*.md"):
@@ -138,18 +124,3 @@ def test_citation_guard_checks_its_agents_only(project):
         for name in (agent.stem, f"citation-guard:{agent.stem}"):
             assert any(re.fullmatch(g["matcher"], name) for g in SETTINGS["SubagentStop"] if g.get("matcher"))
     assert not blocked(project.write("essay.md", claim), "")
-
-
-def test_agent_memory(project):
-    done = project.run("UserPromptSubmit", prompt="hi")
-    assert any("Memories:" in text for _, text in done), done
-    assert (project.root / ".context/memories/.gitignore").is_file()
-    shutil.rmtree(project.claude / "hooks/agent-memory")
-    shutil.rmtree(project.claude / "skills/agent-memory")
-    assert not any("Memories:" in text for _, text in project.run("UserPromptSubmit", prompt="hi"))
-
-
-def test_recursive_research_starts(project):
-    done = subprocess.run([sys.executable, "-B", project.claude / "hooks/recursive-research/scripts/context_hook.py"], env=project.env, capture_output=True, text=True,
-                          input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Read", "cwd": str(project.root), "tool_input": {"file_path": "a.md"}}))
-    assert (done.returncode, done.stdout, done.stderr) == (0, "", "")

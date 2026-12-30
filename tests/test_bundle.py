@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-BUNDLE = pathlib.Path(__file__).resolve().parent.parent / "hooks" / "context-engine"
+BUNDLE = pathlib.Path(__file__).resolve().parent.parent / "context-engine"
 ROOT = "${CLAUDE_PLUGIN_ROOT}"
 
 

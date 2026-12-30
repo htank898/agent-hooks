@@ -1,0 +1,140 @@
+{
+  "name": "context-engine",
+  "version": "0.1.0",
+  "description": "Keeps a project's context current and readable for agents: watches what changes, turns documents into Markdown, describes every folder, and remembers what was learned",
+  "license": "MIT",
+  "homepage": "https://github.com/htank898/context-engineering-tools/tree/main/context-engine",
+  "repository": "https://github.com/htank898/context-engineering-tools",
+  "author": {
+    "name": "Harrison"
+  },
+  "keywords": [
+    "context",
+    "memory",
+    "documentation",
+    "open-knowledge-format",
+    "hooks"
+  ],
+  "skills": [
+    "./parts/guard/skills/",
+    "./parts/dot-context/skills/",
+    "./parts/agent-memory/skills/"
+  ],
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Skill|Read|Grep|Write|Edit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/run.py"
+            ],
+            "timeout": 190,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "UserPromptExpansion": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/run.py"
+            ],
+            "timeout": 70,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/run.py"
+            ],
+            "timeout": 670
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/run.py"
+            ],
+            "timeout": 80
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/run.py"
+            ],
+            "timeout": 200
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/run.py"
+            ],
+            "timeout": 70
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/run.py"
+            ],
+            "timeout": 130
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/run.py"
+            ],
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
