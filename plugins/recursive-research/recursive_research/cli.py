@@ -9,13 +9,14 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import convert, files, layout, readme, tree, writer
+from . import convert, files, layout, okf, readme, tree, writer
 
 FORMAT = 1  # raise it when a change to the prompts should rewrite every README
 START_CHARS, END_CHARS, MAX_HEADINGS = 6000, 1500, 60
 BATCH_CHARS, BATCH_FILES = 120_000, 40
 BELOW_CHARS = 80_000
 MAX_READ = 5_000_000
+NOT_YET, NEW = "Not described yet.", "New. Not described yet."
 
 
 class Stale(Exception):
@@ -87,10 +88,19 @@ class Run:
             answer, wrote = self.words(folder)
             self.answers[folder.rel] = answer
             notes = {f.rel: self.answers[f.rel]["one_line"] for f in tree.walk(folder) if f is not folder}
-            source = str(self.root) if self.where.mirror and folder.depth == 0 else ""
-            block = readme.render(folder, answer, notes, _paths(folder), source,
-                                  folder.rel in self.behind and folder.rel in self.state["folders"])
-            text, path = readme.combine(folder.own, block), folder.readme
+            behind = folder.rel in self.behind and folder.rel in self.state["folders"]
+            path = folder.readme
+            if self.where.mirror:
+                said = {f["name"]: f["description"] for f in answer["files"]}
+                for file in folder.files:
+                    if file.copy and not file.note:
+                        wrote |= self.label(file, said.get(file.name))
+                top = folder.depth == 0
+                text = okf.index(folder, answer, notes, _paths(folder), str(self.root) if top else "", behind)
+                if top:
+                    text = okf.bundle(folder, answer, answer["one_line"] != NOT_YET) + text
+            else:
+                text = readme.combine(folder.own, readme.render(folder, answer, notes, _paths(folder), behind))
             if path.is_symlink():
                 with self.lock:
                     self.warnings.append(f"{path.relative_to(self.where.out)}: is a link, so it was left alone")
@@ -107,6 +117,16 @@ class Run:
         if not self.check and (wrote or self.mode == "full"):
             with self.lock:
                 print(f"{'wrote' if wrote else 'unchanged'}  {shown}", flush=True)
+
+    def label(self, file, description):
+        """Bring the frontmatter of one copy up to date. True if that changed the file."""
+        text = okf.concept(file, None if description in (NOT_YET, NEW) else description)
+        if files.read(file.copy) == text:
+            return False
+        if self.check:
+            raise Stale(f"the frontmatter of {file.copy.name} is out of date")
+        files.write(file.copy, text)
+        return True
 
     def copy(self, file):
         rel = self.rel(file.path)
@@ -156,8 +176,8 @@ class Run:
         old = self.state["folders"].get(folder.rel)
         if not old:
             self.behind.append(folder.rel)
-            return {"one_line": "Not described yet.", "summary": "Claude has not described this folder yet.",
-                    "files": [{"name": f.name, "description": "Not described yet."} for f in folder.files if not f.note],
+            return {"one_line": NOT_YET, "summary": "Claude has not described this folder yet.",
+                    "files": [{"name": f.name, "description": NOT_YET} for f in folder.files if not f.note],
                     "where": []}
         said = {f["name"]: f["description"] for f in old["answer"]["files"]}
         described, told, changed = old.get("described", {}), [], False
@@ -167,7 +187,7 @@ class Run:
                 continue
             text = said.pop(file.name, None)
             if text is None:
-                text = "New. Not described yet."
+                text = NEW
             elif self.digest(file) != described.get(file.name):
                 text += " (Changed since this was written.)"
             else:
@@ -393,7 +413,7 @@ def main(argv=None):
     mode.add_argument("--clean", action="store_true", help="remove everything this tool wrote")
     mode.add_argument("--only", type=Path, metavar="FILE", help="bring the copy of one file up to date, without Claude")
     parser.add_argument("--context", action="store_true",
-                        help="write to a separate Markdown-only .context folder (always used in a synced folder)")
+                        help="write to a separate .context folder in Open Knowledge Format (always used in a synced folder)")
     parser.add_argument("--share-context", action="store_true",
                         help="keep .context inside a synced folder, so that it is uploaded and shared too")
     parser.add_argument("--download", action="store_true", help="also read files that are only in the cloud")
@@ -456,13 +476,16 @@ def only(where, path):
     run.copy(file)
     if file.note:
         print(file.note)
+    elif where.mirror:
+        old = run.state["folders"].get(run.rel(file.path).rpartition("/")[0], {"answer": {"files": []}})
+        run.label(file, {f["name"]: f["description"] for f in old["answer"]["files"]}.get(file.name))
     return 1 if file.note else 0
 
 
 def sync(where, args):
     run = Run(where, "sync", download=args.download)
     folders = run.go(args.jobs)
-    print(f"{len(folders)} folders up to date, without Claude. Start at {where.out / 'README.md'}")
+    print(f"{len(folders)} folders up to date, without Claude. Start at {where.start}")
     if run.behind:
         print(f"{len(run.behind)} folders have changes that Claude has not described. A run without --sync does that.")
     report(run)
@@ -474,7 +497,7 @@ def research(where, args):
     run = Run(where, "full", claude, args.fresh, args.download)
     folders = run.go(args.jobs)
     print(f"\n{len(folders)} folders documented with {claude.calls} Claude sessions, about ${claude.cost:.2f}. "
-          f"Start at {where.out / 'README.md'}")
+          f"Start at {where.start}")
     report(run)
 
 

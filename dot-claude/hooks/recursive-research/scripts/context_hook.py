@@ -57,7 +57,7 @@ def start(cwd):
         "Each document is still checked when you read its copy.")
     return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": (
         f"The documents in {where.root} have Markdown copies in {where.out}, in the same layout. {note} "
-        f"Start at {where.out / 'README.md'}, and read and search in {where.out} by its full path, because a plain "
+        f"Start at {where.start}, and read and search in {where.out} by its full path, because a plain "
         "search skips hidden folders. Do not convert Word, Excel, PowerPoint or PDF files yourself to read them. "
         "Make changes in the originals, never in the copies.")}}
 
@@ -101,13 +101,13 @@ def read_copy(cwd, where, path):
     """Keep the copy current. Reading it needs no permission, but only in this project and for files this tool wrote."""
     if not path.is_file():
         return None
-    if path.name == "README.md":
+    if path.name == "index.md":
         ours = readme.is_ours(files.read(path))
     else:
         ours = convert.is_copy(path)
     if not ours:
         return None
-    if where.root.is_dir() and path.name != "README.md":
+    if where.root.is_dir() and path.name != "index.md":
         folder = where.root / path.parent.relative_to(where.out)
         file = next((f for f in tree.siblings(where, folder) if f.copy == path), None) if folder.is_dir() else None
         if not file:

@@ -27,6 +27,11 @@ class Layout:
         return self.out != self.root
 
     @property
+    def start(self):
+        """The page to read first."""
+        return self.out / ("index.md" if self.mirror else "README.md")
+
+    @property
     def state(self):
         return self.out / STATE_DIR
 

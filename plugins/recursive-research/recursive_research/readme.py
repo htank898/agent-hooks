@@ -32,21 +32,18 @@ def combine(own, block):
     return f"{own}{chr(10) * pad}<!-- recursive-research:start pad={pad} -->\n{block}\n{END}\n"
 
 
-def render(folder, answer, notes, paths, source="", behind=False):
+def render(folder, answer, notes, paths, behind=False):
     """notes maps each folder beneath to its one-line description, and paths each path beneath to the file it opens."""
     def link(path, target=None):
-        return f"[{_label(path)}]({_href(target or paths[path], folder.readme.parent)})"
+        return f"[{label(path)}]({href(target or paths[path], folder.readme.parent)})"
 
     has_own = bool(folder.own.strip())
-    out = ["## Guide to this folder" if has_own else f"# {_plain(folder.name)}", "", _plain(answer["summary"]), ""]
-    if source:
-        note = f"This is a Markdown copy, for reading only. The originals are in `{source}`, in the same layout."
-        out += [f"{note} Make changes there.", ""]
+    out = ["## Guide to this folder" if has_own else f"# {plain(folder.name)}", "", plain(answer["summary"]), ""]
     if behind:
         out += ["_Something here has changed since Claude described this folder. The tables below are up to date._", ""]
     if answer["where"]:
         out += ["## Where to look", ""]
-        out += [f"- {_plain(w['need'])}: {link(w['path'])}" for w in answer["where"]]
+        out += [f"- {plain(w['need'])}: {link(w['path'])}" for w in answer["where"]]
         out.append("")
     if folder.files:
         out += ["## Files here", "", "| File | What is in it | Size |", "| --- | --- | --- |"]
@@ -56,13 +53,15 @@ def render(folder, answer, notes, paths, source="", behind=False):
             name = link(file.best.name, file.best)
             if file.best != file.path:
                 name += f" (copy of {link(file.name, file.path)})"
-            text = file.note or _plain(said.get(file.name, "")) or "No description."
-            out.append(f"| {_cell(name)} | {_cell(text)} | {_size(file.best)} |")
+            text = file.note or plain(said.get(file.name, "")) or "No description."
+            out.append(f"| {_cell(name)} | {_cell(text)} | {size(file.best)} |")
         for suffix, count in groups.items():
             out.append(f"| {count} `{suffix}` files | Not text files. Not read. | |")
         out.append("")
     if folder.folders:
-        out += ["## Folders beneath", "", *_folders(folder, notes, link), ""]
+        out += ["## Folders beneath", ""]
+        out += [f"{'  ' * (level - 1)}- {link(path)}: {text}" for level, path, text in beneath(folder, notes)]
+        out.append("")
     out.append("_Written by recursive-research. Anything between its two marker lines is replaced on the next run._")
     return "\n".join(out)
 
@@ -75,8 +74,8 @@ def group(files):
     return kept, groups
 
 
-def _folders(folder, notes, link):
-    """All folders beneath, or only as many levels as fit."""
+def beneath(folder, notes):
+    """Level, path and description of all folders beneath, or only as many levels as fit."""
     levels, level = [], folder.folders
     while level:
         levels.append(level)
@@ -92,7 +91,7 @@ def _folders(folder, notes, link):
             path = f"{prefix}{below.name}/"
             more = sum(1 for _ in _beneath(below)) if level == depth else 0
             tail = f" ({more} more folders beneath)" if more else ""
-            out.append(f"{'  ' * (level - 1)}- {link(path)}: {_plain(notes[below.rel])}{tail}")
+            out.append((level, path, f"{plain(notes[below.rel])}{tail}"))
             if level < depth:
                 add(below, path, level + 1)
 
@@ -106,18 +105,18 @@ def _beneath(folder):
         yield from _beneath(below)
 
 
-def _href(target, start):
+def href(target, start):
     try:
         return quote(os.path.relpath(target, start).replace(os.sep, "/"))
     except ValueError:  # Windows, on another drive
         return target.as_uri()
 
 
-def _label(path):
+def label(path):
     return re.sub(r"([\[\]\\`<])", r"\\\1", path)
 
 
-def _plain(text):
+def plain(text):
     """One line that cannot open a comment, a tag or a heading of its own."""
     return " ".join(text.split()).replace("<", "&lt;")
 
@@ -126,7 +125,7 @@ def _cell(text):
     return text.replace("|", "\\|")
 
 
-def _size(path):
+def size(path):
     size = path.stat().st_size
     for unit in ("B", "KB", "MB"):
         if size < 1024:

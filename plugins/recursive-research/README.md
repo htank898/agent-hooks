@@ -5,7 +5,7 @@ Makes any folder readable by agents. It starts at the deepest folders and works 
 - **A README at every level**, with a summary, directions for where to look, a table of the files, and a map of the folders beneath.
 - **A Markdown copy of every document.** `Lease.docx` gets a `Lease.docx.md`. The original is never changed.
 
-They go beside the originals, or with `--context` into one Markdown-only [`.context` folder](#the-context-folder) that ordinary code keeps up to date.
+They go beside the originals, or with `--context` into one [`.context` folder](#the-context-folder) in [Open Knowledge Format](#open-knowledge-format) that ordinary code keeps up to date.
 
 ## Run it
 
@@ -22,7 +22,7 @@ You need [uv](https://docs.astral.sh/uv/) and a signed-in [Claude Code](https://
 
 `--model` picks the model (default `haiku`), `--jobs` the number of sessions at a time (default 4), and `--fresh` writes every README again.
 
-Or install the plugin, which holds the same command, a skill that tells Claude when and how to use it, and the hooks described below:
+Or install the plugin, which holds the same command, two skills that tell Claude when and how to use it (`recursive-research`, and `open-knowledge` for making and reading Open Knowledge Format), and the hooks described below:
 
     /plugin marketplace add htank898/context-engineering-tools
     /plugin install recursive-research@context-engineering-tools
@@ -31,7 +31,27 @@ The skill and the hooks run with exactly the packages that `uv.lock` names, and 
 
 ## The context folder
 
-`--context` leaves the originals' folders untouched. Every README and copy goes into `.context`, in the same layout as the originals, and text files such as `.csv` and `.txt` are copied too. An agent still works in the original folder, but reads the Markdown. The choice is remembered, so later runs need no flag.
+`--context` leaves the originals' folders untouched. Every copy goes into `.context`, in the same layout as the originals, with an `index.md` in place of each README. Text files such as `.csv` and `.txt` are copied too. An agent still works in the original folder, but reads the Markdown. The choice is remembered, so later runs need no flag.
+
+### Open Knowledge Format
+
+The context folder is a bundle in Google's [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) 0.3, so other tools that read the format can use it. Each copy starts like this:
+
+    ---
+    type: PDF Document
+    title: "oven quote.pdf"
+    description: "Quote from Bright Kitchens for a deck oven, 14,200 dollars, valid to 31 January."
+    sources:
+      - id: original
+        resource: "../../suppliers/oven%20quote.pdf"
+        title: "oven quote.pdf"
+        last_modified: "2026-11-02T09:30:00Z"
+    generated: { by: "recursive-research/0.3.0", at: "2026-12-30T14:21:50Z" }
+    ---
+
+`generated` is when the contents were last copied. There is never a `verified` entry, because nobody has checked the copy. Keys that you add at the top of the first `index.md`, such as `license`, are kept.
+
+A context folder from before 0.3 is brought over on the next run, or when a session starts, without Claude.
 
 **Keeping it current.** `--sync` follows new, changed, moved and deleted files without Claude. It marks descriptions that are out of date, and a normal run has Claude rewrite those. Files whose size and time are unchanged are not opened again.
 
@@ -60,7 +80,7 @@ Ordinary code decides the order, copies the documents, builds the tables and lin
 3. The answer must describe every file and may only point at paths that exist. Otherwise it goes back, up to twice. Whatever is still wrong is left out and reported.
 4. Answers are kept in a `.recursive-research` folder next to the output. On the next run, only folders whose contents or notes from below changed get a new session. Commit that folder if you share the tree.
 
-A README that a person wrote is kept as it is, with the guide added below it between two marker lines.
+A README that a person wrote is kept as it is, with the guide added below it between two marker lines. In a context folder it is copied like any other file.
 
 ## What gets read
 

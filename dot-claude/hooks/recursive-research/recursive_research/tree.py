@@ -7,7 +7,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import convert, files, readme
+from . import convert, files, okf, readme
 
 IGNORE_FILE = ".recursive-researchignore"
 SKIP_DIRS = {"node_modules", "__pycache__", "venv", "env", "site-packages", "target", "dist", "build",
@@ -44,7 +44,7 @@ class Folder:
     path: Path
     rel: str  # "" for the top folder, otherwise "a/b"
     depth: int
-    readme: Path  # where this folder's README goes
+    readme: Path  # where this folder's README goes, or its index.md in a context folder
     files: list = field(default_factory=list)
     folders: list = field(default_factory=list)
     own: str = ""  # what a person wrote in this folder's README
@@ -106,8 +106,8 @@ def _entries(path, rel, patterns):
 
 def _scan(layout, path, rel, depth, patterns, download, deep=True):
     out = layout.out / rel
-    folder = Folder(path, rel, depth, out / "README.md")
-    person, used = None, {"readme.md"}
+    folder = Folder(path, rel, depth, out / layout.start.name)
+    person, used = None, set(okf.RESERVED)
     for entry in _entries(path, rel, patterns):
         child = Path(entry.path)
         if entry.is_dir(follow_symlinks=False):
@@ -121,10 +121,8 @@ def _scan(layout, path, rel, depth, patterns, download, deep=True):
                 folder.leftovers.append(below.readme)
         elif not entry.is_file(follow_symlinks=False):
             continue
-        elif entry.name.lower() == "readme.md" and person is None:
-            person = child
-            if not layout.mirror:
-                folder.readme = child
+        elif entry.name.lower() == "readme.md" and person is None and not layout.mirror:
+            person = folder.readme = child
             folder.own = readme.own_text(files.read(child))
         elif not _cloud_only(entry) and convert.is_copy(child):
             if not layout.mirror and not child.with_suffix("").exists():
@@ -169,7 +167,7 @@ def _cloud_only(entry):
 def _ours(path):
     if path.is_symlink():
         return False
-    return convert.is_copy(path) or (path.name.lower() == "readme.md" and readme.is_ours(files.read(path)))
+    return convert.is_copy(path) or (path.name.lower() in ("readme.md", "index.md") and readme.is_ours(files.read(path)))
 
 
 def _skipped(entry, rel, patterns):
