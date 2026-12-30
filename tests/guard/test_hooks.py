@@ -221,7 +221,7 @@ def test_claude_cannot_approve(space):
 def test_a_person_is_asked_before_approvals_are_touched(space):
     target = str(space.data / "approved.json")
     for tool, args in [("Write", {"file_path": target}), ("Edit", {"file_path": target}),
-                       ("Bash", {"command": "rm ~/.claude/guard/approved.json"}), ("Bash", {"command": "rm -r ~/.claude/guard"}), ("Bash", {"command": 'claude -p "/guard:approve all"'}),
+                       ("Bash", {"command": "rm ~/.claude/guard/approved.json"}), ("Bash", {"command": "rm -r ~/.claude/guard"}), ("PowerShell", {"command": r"Remove-Item $HOME\.claude\guard\approved.json"}), ("Bash", {"command": 'claude -p "/guard:approve all"'}),
                        ("Bash", {"command": "claude -p '/unguard docs'"}), ("Bash", {"command": "claude -p '/context-engine:guard . approve'"}),
                        ("Bash", {"command": 'echo "/guard docs approve" | claude -p'}), ("Write", {"file_path": str(space.data / "guarded.json")}),
                        ("Write", {"file_path": str(space.project / ".claude/guard.json")}), ("Bash", {"command": "echo > .claude/guard.json"}),
@@ -577,6 +577,7 @@ def test_a_slow_first_look_is_continued_next_time(space, monkeypatch):
 
 def test_home_folder_is_not_recorded(space, monkeypatch):
     monkeypatch.setenv("HOME", str(space.project))
+    monkeypatch.setenv("USERPROFILE", str(space.project))
     (space.project / "a").write_text("1")
     assert prompt(space) is None and not (space.data / "projects").exists()
 

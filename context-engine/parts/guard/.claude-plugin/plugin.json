@@ -20,7 +20,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Skill|Read|Grep|Write|Edit|NotebookEdit|Bash",
+        "matcher": "Skill|Read|Grep|Write|Edit|NotebookEdit|Bash|PowerShell",
         "hooks": [
           {
             "type": "command",

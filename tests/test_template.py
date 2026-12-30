@@ -24,6 +24,8 @@ if "one_line" in sys.argv[-1]:
 print(json.dumps({"is_error": False, "structured_output": answer, "total_cost_usd": 0.01}))
 ''' % sys.executable
 
+SHELL = ["sh", "-c"] if os.name != "nt" else [r"C:\Program Files\Git\bin\bash.exe", "-c"]  # as Claude Code does
+
 
 class Project:
     def __init__(self, tmp):
@@ -31,12 +33,22 @@ class Project:
         subprocess.run([sys.executable, REPO / "tools/build_template.py", self.root], check=True)
         subprocess.run(["git", "init", "-q", self.root], check=True)
         (tmp / "bin").mkdir()
-        (tmp / "bin/claude").write_text(FAKE)
-        (tmp / "bin/claude").chmod(0o755)
+        self.stand_in(tmp / "bin")
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE")}
-        self.env.update(HOME=str(tmp), FAKE_LOG=str(self.log), CLAUDE_PROJECT_DIR=str(self.root), TMPDIR=str(tmp),
-                        PATH=f"{tmp / 'bin'}:{os.environ['PATH']}")
+        self.env.update(HOME=str(tmp), USERPROFILE=str(tmp), FAKE_LOG=str(self.log), CLAUDE_PROJECT_DIR=str(self.root), TMPDIR=str(tmp),
+                        PATH=f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}")
         self.hooks = json.loads((self.root / ".claude/settings.json").read_text())["hooks"]
+
+    def stand_in(self, folder):
+        (folder / "claude").write_text(FAKE)
+        (folder / "claude").chmod(0o755)
+        if os.name == "nt":  # only an .exe can be started by name, and pip's tool for making one is part of Python
+            from pip._vendor.distlib.scripts import ScriptMaker
+            maker = ScriptMaker(None, str(folder))
+            maker.executable, maker.variants = sys.executable, {""}
+            (folder / "fake.py").write_text(FAKE)
+            maker.script_template = "# -*- coding: utf-8 -*-\nimport runpy\nrunpy.run_path(%r, run_name='__main__')\n" % str(folder / "fake.py")
+            maker.make("claude = fake:main")
 
     def write(self, path, text):
         (self.root / path).parent.mkdir(parents=True, exist_ok=True)
@@ -48,8 +60,7 @@ class Project:
         if not re.fullmatch(group.get("matcher") or ".*", matched):
             return {}
         [hook] = group["hooks"]
-        args = [a.replace("${CLAUDE_PROJECT_DIR}", str(self.root)) for a in hook["args"]]
-        done = subprocess.run([hook["command"], *args], input=json.dumps(given), env=self.env, cwd=self.root, capture_output=True, text=True)
+        done = subprocess.run([*SHELL, hook["command"]], input=json.dumps(given), env=self.env, cwd=self.root, capture_output=True, text=True)
         assert done.returncode == 0, done.stderr
         return json.loads(done.stdout or "{}")
 

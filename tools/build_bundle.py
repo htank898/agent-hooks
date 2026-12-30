@@ -34,7 +34,7 @@ def build():
 
 def combined(found):
     # The parts run one after another, so they need the sum of their times.
-    handler = {"type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/run.py"],
+    handler = {"type": "command", "command": '. "${CLAUDE_PLUGIN_ROOT}/start.ps1"',
                "timeout": sum(h.get("timeout", 600) for _, h in found if not h.get("async")) + 10}
     if any(h.get("onFailure") == "block" for _, h in found):
         handler["onFailure"] = "block"

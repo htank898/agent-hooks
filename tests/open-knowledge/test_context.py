@@ -38,7 +38,7 @@ class Base(unittest.TestCase):
         if INSTALLED.is_dir():
             (self.home / STATE / "python").symlink_to(INSTALLED)
         sample.build(self.root)
-        patch = mock.patch.dict(os.environ, HOME=str(self.home))
+        patch = mock.patch.dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home))
         patch.start()
         self.addCleanup(patch.stop)
         self.context = self.root / ".context"

@@ -4,7 +4,7 @@
   PreToolUse  Skill                   blocks a skill that is new or changed when Claude uses it
   UserPromptExpansion                 the same when you type it, and answers /guard and /unguard
   PreToolUse  Read|Grep|Write|Edit    blocks the files and folders you put on guard
-  PreToolUse  Write|Edit|Bash         asks a person before the approvals or settings are changed
+  PreToolUse  Write|Edit|Bash|PowerShell  asks a person before the approvals or settings are changed
   SessionStart, Interrupt             bring the record up to date, and leave what changed for the next message
   UserPromptSubmit                    the same, and tells you and Claude what changed since Claude last finished
   Stop                                the same, and tells you what changed during the turn
@@ -23,6 +23,7 @@ import rules as r
 import skills
 from texts import COMMANDS, changes, command, listed, quoted
 
+SHELLS = ("Bash", "PowerShell")
 OWN_FILES = re.compile(r"(?<![\w-])context-engine\.json|(?<![\w-])guard(?:\.json|/\S*(?:approved\.json|guarded\.json|guard\.py))|\.claude/guard(?![\w.-]|/projects)"
                        # the commands, typed into a second claude from the shell. A folder called guard is not meant.
                        r"|/(?:guard:|context-engine:)?(?:approve|unguard)(?![\w./-])|/(?:guard|context-engine):guard(?![\w./-])"
@@ -90,8 +91,8 @@ def path_problem(tool, path, rules):
 
 def touches_own_files(event, project):
     args = event["tool_input"]
-    if event["tool_name"] == "Bash":
-        return bool(OWN_FILES.search(args.get("command", "")))
+    if event["tool_name"] in SHELLS:
+        return bool(OWN_FILES.search(args.get("command", "").replace("\\", "/")))
     path = os.path.realpath(os.path.join(event.get("cwd") or "", args.get("file_path") or ""))
     own = (r.approvals_file(), r.choices_file(), *(f for name in r.SETTINGS for f in r.settings_files(project, name)))
     return path in [os.path.realpath(p) for p in own]
@@ -102,7 +103,7 @@ def before_tool(event, cwd, project):
     if tool == "Skill":
         reason = skill_problem(args.get("skill", "").removeprefix("/"), cwd, project)
     else:
-        if tool in ("Write", "Edit", "Bash") and touches_own_files(event, project):
+        if tool in ("Write", "Edit", *SHELLS) and touches_own_files(event, project):
             answer = "ask", "guard: this approves something, or changes what is on guard or guard's settings."
         path = args.get("file_path") or args.get("notebook_path") or args.get("path") or ("." if tool == "Grep" else None)
         reason = path and file_problem(tool, cwd / path, project)
