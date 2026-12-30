@@ -4,8 +4,7 @@ Claude Code hooks that keep a workspace in the folder layout you choose. A new f
 
 ## Install
 
-    /plugin marketplace add htank898/context-engineering-tools
-    /plugin install file-guard@context-engineering-tools
+    claude plugin install file-guard --marketplace htank898/context-engineering-tools
 
 To try it from a local copy: `claude --plugin-dir ./plugins/file-guard`
 

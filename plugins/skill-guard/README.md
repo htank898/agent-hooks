@@ -4,8 +4,7 @@ Claude Code hooks that block a skill when its files have changed since you appro
 
 ## Install
 
-    /plugin marketplace add htank898/context-engineering-tools
-    /plugin install skill-guard@context-engineering-tools
+    claude plugin install skill-guard --marketplace htank898/context-engineering-tools
 
 To try it from a local copy: `claude --plugin-dir ./plugins/skill-guard`
 

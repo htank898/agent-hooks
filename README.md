@@ -1,6 +1,6 @@
 # context-engineering-tools
 
-Tools that give agents better context and hold them to rules they would not reliably follow on their own. All but the benchmark are Claude Code plugins.
+Claude Code hooks, plugins and skills for context engineering. They stop an agent from inventing citations, writing insecure Python or Rust, using a skill that changed after you approved it, or putting files in the wrong place, and they make folders of documents readable by agents.
 
 ## Hooks
 
@@ -8,11 +8,11 @@ The coding and file plugins use linters, patterns, path rules and registry looku
 
 | Plugin | For |
 | --- | --- |
-| [rust-guard](plugins/rust-guard/README.md) | Rust |
-| [python-guard](plugins/python-guard/README.md) | Python |
-| [auto-lint](plugins/auto-lint/README.md) | JavaScript, TypeScript, Go, Python, Rust, Ruby, PHP, shell and C/C++, through their own linters |
-| [citation-guard](plugins/citation-guard/README.md) | Research and essays in verified direct quotes |
-| [file-guard](plugins/file-guard/README.md) | Keeping files in a folder layout you choose: ACE, PARA, Johnny Decimal, Zettelkasten, data science or your own |
+| [rust-guard](plugins/rust-guard/README.md) | Holding an agent to secure, readable Rust, with Clippy lints, banned patterns and crate lookups |
+| [python-guard](plugins/python-guard/README.md) | Blocking insecure Python before it is written, with Ruff, syntax tree rules and PyPI lookups |
+| [auto-lint](plugins/auto-lint/README.md) | Running formatters and linters whenever Claude finishes: JavaScript, TypeScript, Go, Python, Rust, Ruby, PHP, shell and C/C++ |
+| [citation-guard](plugins/citation-guard/README.md) | Stopping a research agent from inventing citations: every claim is a direct quote, checked against the source |
+| [file-guard](plugins/file-guard/README.md) | Keeping an agent's files in a folder layout you choose: ACE, PARA, Johnny Decimal, Zettelkasten, data science or your own |
 | [skill-guard](plugins/skill-guard/README.md) | Blocking a skill whose files changed after you approved it |
 
 ## Command line tools
@@ -36,11 +36,12 @@ As hooks in your own project, with nothing to install: drag them from [dot-claud
 
 As plugins:
 
-    /plugin marketplace add htank898/context-engineering-tools
-    /plugin install rust-guard@context-engineering-tools
-    /plugin install python-guard@context-engineering-tools
-    /plugin install auto-lint@context-engineering-tools
-    /plugin install citation-guard@context-engineering-tools
-    /plugin install file-guard@context-engineering-tools
-    /plugin install skill-guard@context-engineering-tools
-    /plugin install recursive-research@context-engineering-tools
+    claude plugin install rust-guard --marketplace htank898/context-engineering-tools
+    claude plugin install python-guard --marketplace htank898/context-engineering-tools
+    claude plugin install auto-lint --marketplace htank898/context-engineering-tools
+    claude plugin install citation-guard --marketplace htank898/context-engineering-tools
+    claude plugin install file-guard --marketplace htank898/context-engineering-tools
+    claude plugin install skill-guard --marketplace htank898/context-engineering-tools
+    claude plugin install recursive-research --marketplace htank898/context-engineering-tools
+
+Run these in a terminal. They need Claude Code 2.1.292 or later. If you added this marketplace before and a newer plugin is "not found", run `claude plugin marketplace update context-engineering-tools` first.

@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "Hooks that keep a workspace in the folder layout you choose: ACE, PARA, Johnny Decimal, Zettelkasten, data science or your own",
   "license": "MIT",
+  "homepage": "https://github.com/htank898/context-engineering-tools/tree/main/plugins/file-guard",
+  "repository": "https://github.com/htank898/context-engineering-tools",
   "author": {
     "name": "Harrison"
   },

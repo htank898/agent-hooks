@@ -6,6 +6,8 @@
     "name": "Harrison"
   },
   "license": "MIT",
+  "homepage": "https://github.com/htank898/context-engineering-tools/tree/main/plugins/recursive-research",
+  "repository": "https://github.com/htank898/context-engineering-tools",
   "keywords": [
     "documentation",
     "readme",
