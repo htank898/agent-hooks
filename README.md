@@ -17,11 +17,11 @@ The coding and file plugins use linters, patterns, path rules and registry looku
 
 ## Command line tools
 
-This one comes with a skill, and also runs without Claude Code's plugin system.
+This one comes with two skills, and also runs without Claude Code's plugin system.
 
 | Plugin | For |
 | --- | --- |
-| [recursive-research](plugins/recursive-research/README.md) | Making any folder readable by agents, with a README at every level or an always current Markdown-only `.context` folder |
+| [recursive-research](plugins/recursive-research/README.md) | Making any folder readable by agents, with a README at every level or an always current `.context` folder in Google's Open Knowledge Format |
 
 ## Benchmark
 

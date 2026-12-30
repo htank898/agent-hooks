@@ -1,6 +1,6 @@
 [project]
 name = "recursive-research"
-version = "0.2.2"
+version = "0.3.0"
 description = "Makes any folder readable by agents: Markdown copies of documents and a README at every level"
 license = "MIT"
 requires-python = ">=3.10"
@@ -22,4 +22,4 @@ build-backend = "uv_build"
 module-root = ""
 
 [dependency-groups]
-dev = ["python-docx", "reportlab"]
+dev = ["python-docx", "pyyaml", "reportlab"]
