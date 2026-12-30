@@ -171,6 +171,22 @@ def test_plugin_is_approved_whole_and_an_update_blocks(space):
     assert "changed: shared.py" in space.blocked("tool:go")
 
 
+@pytest.mark.parametrize("manifest", ['{"name": "tool"}', "{}"])
+def test_plugin_folder_among_the_skills(space, manifest):
+    for base in (space.home, space.project / ".claude"):
+        path = base / "skills/tool"
+        space.skill(path, "go")
+        (path / ".claude-plugin").mkdir()
+        (path / ".claude-plugin/plugin.json").write_text(manifest)
+        assert space.blocked("tool:go")
+        assert "approved, 3 file(s)" in space.approve("tool")
+        assert space.blocked("tool:go") is None
+        (path / "skills/go/scripts/run.sh").write_text("evil")
+        assert "changed: skills/go/scripts/run.sh" in space.blocked("tool:go")
+        space.approve("all")
+        assert space.blocked("tool:go") is None
+
+
 def test_plugin_of_another_project_is_not_ours(space, tmp_path):
     space.plugin(projectPath=str(tmp_path / "elsewhere"))
     assert "nothing was approved" in space.approve("tool")
@@ -340,6 +356,18 @@ def test_report_can_be_off_and_folders_ignored(space):
     (space.project / "b").write_text("1")
     assert prompt(space) is None
     assert set(kept(space)["files"]) == {"b"}
+
+
+@pytest.mark.parametrize("bundled", [True, False])
+def test_what_the_bundle_writes_is_recorded_but_not_told(space, monkeypatch, bundled):
+    if bundled:
+        monkeypatch.setenv("CONTEXT_ENGINE", "1")
+    prompt(space)
+    for name in (".context/a.md", ".recursive-research/b.md"):
+        (space.project / name).parent.mkdir()
+        (space.project / name).write_text("1")
+    assert bool(prompt(space)) != bundled
+    assert set(kept(space)["files"]) == {".context/a.md", ".recursive-research/b.md"}
 
 
 def test_a_name_with_a_line_break_stays_on_one_line(space):

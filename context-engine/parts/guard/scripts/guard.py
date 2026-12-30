@@ -24,6 +24,7 @@ import skills
 BUNDLED = os.environ.get("CONTEXT_ENGINE") == "1"
 # A plugin's commands carry its name in front. A plain hook's do not.
 APPROVE = ("context-engine:" if BUNDLED else "guard:") * bool(os.environ.get("CLAUDE_PLUGIN_ROOT")) + "approve"
+OTHER_PARTS = (".context/", ".recursive-research/") if BUNDLED else ()  # written by the plugin itself, so not worth telling
 SETTINGS = ("guard.json", "context-engine.json")
 SHOWN = 10
 OWN_FILES = re.compile(r"(?<![\w-])context-engine\.json|(?<![\w-])guard(?:\.json|/\S*(?:approved\.json|guard\.py))|\.claude/guard(?![\w.-]|/projects)"
@@ -166,7 +167,7 @@ def approve(wanted, cwd, project):
         units = [*(skills.everything(cwd, project) if rules["skills"] else []), *covered_files(project, rules)]
     else:
         wanted = wanted.removeprefix("/")
-        units = skills.find(wanted, cwd, project) or [u for u in skills.plugins(project) if wanted in u.names]
+        units = skills.find(wanted, cwd, project) or [u for u in [*skills.folder_plugins(cwd, project), *skills.plugins(project)] if wanted in u.names]
         for path in () if units else (cwd / pathlib.Path(wanted).expanduser(), project / wanted, pathlib.Path("/" + wanted)):
             unit = skills.folder_unit(path) if (path / "SKILL.md").is_file() else file_unit(path, project, rules["files"])
             if unit:
@@ -237,6 +238,7 @@ def before_expansion(event, cwd, project):
 def keep_record(event, cwd, project):
     rules, kind = settings(project), event["hook_event_name"]
     found = record.update(project, rules["ignore"], finished=kind != "SessionStart")
+    found = {name: what for name, what in (found or {}).items() if not name.startswith(OTHER_PARTS)}
     if kind != "UserPromptSubmit" or not found or not rules["report"]:
         return
     lines = []
