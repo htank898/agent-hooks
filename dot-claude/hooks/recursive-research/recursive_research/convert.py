@@ -17,7 +17,9 @@ LEGACY = {".doc": "docx", ".docm": "docx", ".rtf": "docx", ".odt": "docx", ".ppt
 SUFFIXES = OFFICE | set(LEGACY)
 # Already text. Copied only into a context folder, so that it holds every document.
 TEXT = {".md", ".markdown", ".txt", ".text", ".rst", ".csv", ".tsv", ".html", ".htm"}
-MARK = re.compile(r"<!-- recursive-research copy v=(\d+) source=(\w+) body=(\w+) -->\n")
+# In a context folder, frontmatter comes before this line.
+MARK = re.compile(r"(?P<front>---\n(?:(?!---\n).*\n)*?---\n)?<!-- recursive-research copy v=(\d+) source=(\w+) body=(\w+) -->\n")
+HEAD_BYTES = 8192
 MAX_FORMULAS = 200
 _soffice_lock = threading.Lock()
 
@@ -30,20 +32,26 @@ def is_copy(path):
     if path.suffix != ".md":
         return False
     with open(path, "rb") as f:
-        return bool(MARK.match(f.read(300).decode("utf-8", "replace")))
+        return bool(MARK.match(f.read(HEAD_BYTES).decode("utf-8", "replace")))
 
 
 def is_current(copy, source_digest):
     if copy.is_symlink() or not copy.is_file():
         return False
     mark = MARK.match(files.read(copy))
-    return bool(mark) and mark[1] == str(VERSION) and mark[2] == source_digest
+    return bool(mark) and mark[2] == str(VERSION) and mark[3] == source_digest
 
 
 def is_edited(copy):
     text = files.read(copy)
     mark = MARK.match(text)
-    return not mark or files.digest(text[mark.end():]) != mark[3]
+    return not mark or files.digest(text[mark.end():]) != mark[4]
+
+
+def split(text):
+    """A copy's frontmatter, which may be empty, and the rest of it."""
+    front = MARK.match(text)["front"] or ""
+    return front, text[len(front):]
 
 
 def body(copy):
@@ -65,8 +73,10 @@ def write_copy(source, copy, source_digest, overwrite=False):
     text = (f"> Readable copy of `{source.name}`. Change the original, not this copy: "
             f"recursive-research writes it again.\n\n{content.strip()}\n")
     text = text.encode("utf-8", "replace").decode("utf-8")
+    # The same contents again, so what the frontmatter says about them still holds.
+    front = split(files.read(copy))[0] if is_current(copy, source_digest) else ""
     copy.parent.mkdir(parents=True, exist_ok=True)
-    files.write(copy, f"<!-- recursive-research copy v={VERSION} source={source_digest} body={files.digest(text)} -->\n{text}")
+    files.write(copy, f"{front}<!-- recursive-research copy v={VERSION} source={source_digest} body={files.digest(text)} -->\n{text}")
 
 
 def to_markdown(path):
@@ -80,6 +90,8 @@ def to_markdown(path):
             fence = "`" * (max(map(len, re.findall("`+", text)), default=2) + 1)
             fence = max(fence, "```", key=len)
             text = f"{fence}{suffix[1:]}\n{text.rstrip()}\n{fence}"
+        elif own := re.match(r"---\r?\n(.*?)\r?\n---(\r?\n|$)", text, re.DOTALL):
+            text = f"````yaml\n{own[1]}\n````\n\n{text[own.end():]}"  # a copy has frontmatter of its own
         return text
     if suffix in (".xlsx", ".xlsm"):
         return _workbook(path)

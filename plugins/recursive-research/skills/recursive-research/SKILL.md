@@ -14,12 +14,12 @@ It needs [uv](https://docs.astral.sh/uv/), Python 3.10 or later and a signed-in 
 ## Document a folder
 
 1. Run it with `--plan` first. This changes nothing. Tell the user how many folders it covers, since each is a Claude session on their account, and which files it takes for secrets.
-2. Choose where the output goes. Add `--context` when the folder is mostly Word, Excel, PowerPoint or PDF files, or when the user does not want new files among theirs. It writes to a separate Markdown-only `.context` folder. A synced folder (SharePoint, OneDrive and similar) always gets this, kept outside the folder so that it is not uploaded. Use `--share-context` only if the user wants it uploaded for others.
+2. Choose where the output goes. Add `--context` when the folder is mostly Word, Excel, PowerPoint or PDF files, or when the user does not want new files among theirs. It writes to a separate `.context` folder in Open Knowledge Format, with an `index.md` in place of each README. A synced folder (SharePoint, OneDrive and similar) always gets this, kept outside the folder so that it is not uploaded. Use `--share-context` only if the user wants it uploaded for others.
 3. If `--plan` counts files that are only in the cloud, ask before adding `--download`. It can be a lot of data.
 4. If something should be left out, list it in a `.recursive-researchignore` file at the top of the folder, one name or path pattern per line.
 5. If the user has not already asked for the run itself, get their go-ahead. It writes many files, and sends text from the files to Claude.
 6. Run it without `--plan`, in the background if there are more than about 20 folders. If it stops, fix the cause it names and run it again. Finished folders are kept.
-7. Report where to start (the top `README.md`) and everything under "Worth a look".
+7. Report where to start (the top `README.md`, or `index.md` in a context folder) and everything under "Worth a look".
 
 ## Keep it up to date
 
@@ -27,7 +27,7 @@ Run the same command again. Only folders whose contents changed get a new sessio
 
 ## Find something in a documented folder
 
-Start at the top `README.md`. Follow "Where to look", then the README of the folder it points to. Open the `.md` copy of a document rather than the original. READMEs are summaries, so confirm any fact in the file itself.
+Start at the top `README.md`, or `index.md` in a context folder. Follow "Where to look", then the same page in the folder it points to. Open the `.md` copy of a document rather than the original. These pages are summaries, so confirm any fact in the file itself.
 
 ## Undo
 
