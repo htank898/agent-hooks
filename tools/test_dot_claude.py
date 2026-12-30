@@ -129,6 +129,15 @@ def test_citation_guard_checks_its_agents_only(project):
     assert not blocked(project.write("essay.md", claim), "")
 
 
+def test_agent_memory(project):
+    done = project.run("UserPromptSubmit", prompt="hi")
+    assert any("Memories:" in text for _, text in done), done
+    assert (project.root / ".context/memories/.gitignore").is_file()
+    shutil.rmtree(project.claude / "hooks/agent-memory")
+    shutil.rmtree(project.claude / "skills/agent-memory")
+    assert set(project.run("UserPromptSubmit", prompt="hi")) == {(0, "")}
+
+
 def test_recursive_research_starts(project):
     done = subprocess.run([sys.executable, "-B", project.claude / "hooks/recursive-research/scripts/context_hook.py"], env=project.env, capture_output=True, text=True,
                           input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Read", "cwd": str(project.root), "tool_input": {"file_path": "a.md"}}))

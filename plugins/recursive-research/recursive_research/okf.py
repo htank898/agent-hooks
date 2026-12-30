@@ -83,6 +83,14 @@ def bundle(folder, answer, described):
     return _front(lines)
 
 
+def is_valid(path):
+    """Whether the format accepts this file: an index or log, or a page whose frontmatter says what type it is."""
+    if path.name in RESERVED:
+        return True
+    front = re.match(r"---\r?\n(.*?)\r?\n---\r?(\n|$)", files.read(path), re.DOTALL)
+    return bool(front and re.search(r"^type:[ \t]*[^\s#]", front[1], re.MULTILINE))
+
+
 def _front(lines):
     return "---\n" + "\n".join(lines) + "\n---\n"
 

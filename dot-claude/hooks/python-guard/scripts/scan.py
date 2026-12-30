@@ -44,7 +44,7 @@ def is_test(path):
 
 
 def excluded(path):
-    if path.startswith(('.claude/hooks/rust-guard/', '.claude/hooks/python-guard/', '.claude/hooks/auto-lint/', '.claude/hooks/citation-guard/', '.claude/hooks/file-guard/', '.claude/hooks/skill-guard/', '.claude/hooks/recursive-research/')):
+    if path.startswith(('.claude/hooks/rust-guard/', '.claude/hooks/python-guard/', '.claude/hooks/auto-lint/', '.claude/hooks/citation-guard/', '.claude/hooks/file-guard/', '.claude/hooks/skill-guard/', '.claude/hooks/recursive-research/', '.claude/hooks/agent-memory/')):
         return True
     return any(fnmatch.fnmatch(path, g) or fnmatch.fnmatch("/" + path, "*/" + g) for g in CONFIG["exclude"])
 

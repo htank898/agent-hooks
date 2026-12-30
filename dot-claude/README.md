@@ -22,6 +22,7 @@ If your project has no `.claude` folder yet, copy `dot-claude` into it and renam
 | `hooks/file-guard` | `skills/file-layout` | Choose a layout with `/file-layout` ([details](../plugins/file-guard/README.md)) |
 | `hooks/skill-guard` | `skills/skill-guard-approve` | Approve your skills with `/skill-guard-approve all` ([details](../plugins/skill-guard/README.md)) |
 | `hooks/recursive-research` | `skills/recursive-research`, `skills/open-knowledge` | Run `/recursive-research` on a folder, or `/open-knowledge` for Google's Open Knowledge Format ([details](../plugins/recursive-research/README.md)) |
+| `hooks/agent-memory` | `skills/agent-memory` | Nothing. It keeps private notes in `.context/memories` ([details](../plugins/agent-memory/README.md)) |
 
 Start a new session afterwards, and check with `/hooks` that they are listed.
 
