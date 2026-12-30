@@ -25,6 +25,7 @@ class Run:
         self.state = {"unreadable": {}, "seen": {}}
         if self.state_path.is_file():
             self.state.update(json.loads(files.read(self.state_path)))
+        self.notes = okf.Notes(where.out)
         self.seen, self.warnings, self.stale = {}, [], []
         self.lock = threading.Lock()
 
@@ -88,7 +89,7 @@ class Run:
                 with self.lock:
                     self.warnings.append(f"{rel}: {e}")
                 return
-        text = okf.concept(file)
+        text = okf.concept(file, self.notes.file(file, self.root))
         if files.read(file.copy) != text:
             if self.check:
                 raise Stale("the frontmatter of its copy is wrong")
@@ -114,7 +115,7 @@ class Run:
         if path.is_symlink():
             self.warnings.append(f"{path.relative_to(self.where.out)}: is a link, so it was left alone")
             return
-        text = (okf.bundle(folder) if top else "") + okf.index(folder, str(self.root) if top else "")
+        text = (okf.bundle(folder) if top else "") + okf.index(folder, str(self.root) if top else "", self.notes, self.root)
         if path.is_file() and files.read(path) == text:
             return
         if self.check:

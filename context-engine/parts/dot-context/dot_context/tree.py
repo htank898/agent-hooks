@@ -67,12 +67,14 @@ def scan(layout, download=False):
     return top
 
 
-def has_documents(layout):
-    """Whether there is a Word file, PDF or similar to convert. A quick look by name first, as most projects have none."""
+def has_documents(layout, text=False):
+    """Whether there is a Word file, PDF or similar to convert, or with text, any file to copy. A quick look by name
+    first, as most projects have none."""
+    suffixes, kinds = (convert.SUFFIXES | convert.TEXT, ("convert", "text")) if text else (convert.SUFFIXES, ("convert",))
     for path, folders, names in os.walk(layout.root):
         folders[:] = [f for f in folders if not f.startswith(".") and f.lower() not in SKIP_DIRS]
-        if any(Path(name).suffix.lower() in convert.SUFFIXES for name in names):
-            return any(f.copy and f.kind == "convert" and not f.cloud
+        if any(Path(name).suffix.lower() in suffixes for name in names):
+            return any(f.copy and f.kind in kinds and not f.cloud
                        for folder in walk(scan(layout)) for f in folder.files)
     return False
 

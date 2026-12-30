@@ -15,10 +15,12 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 FAKE = '''#!%s
 import json, os, re, sys
 prompt = sys.stdin.read()
+if "FOLDER: " not in prompt:
+    print(json.dumps({"is_error": False, "structured_output": {"topics": [{"title": "All", "description": "All of it", "tags": ["plans"]}]}})); sys.exit()
 open(os.environ["FAKE_LOG"], "a").write(re.search("FOLDER: (.+)", prompt)[1] + "\\n")
 files = prompt.split("FILES", 1)[1].split("\\n\\nOTHER FILES")[0].split("\\n\\nFOLDERS BENEATH")[0]
 paths = prompt.split("PATHS\\n\\n")[-1].split("\\n\\n")[0].splitlines()
-answer = {"files": [{"name": n, "description": "About " + n} for n in re.findall(r"^=== (.+)$", files, re.M)]}
+answer = {"files": [{"name": n, "description": "About " + n, "tags": ["plans"], "terms": []} for n in re.findall(r"^=== (.+)$", files, re.M)]}
 if "one_line" in sys.argv[-1]:
     answer.update(one_line="Holds things", summary="A summary", where=[{"need": "Need", "path": p} for p in paths])
 print(json.dumps({"is_error": False, "structured_output": answer, "total_cost_usd": 0.01}))

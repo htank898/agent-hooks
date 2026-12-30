@@ -462,6 +462,109 @@ class ContextTest(Base):
         for free in ["suppliers/scan.pdf", "suppliers/flour.csv", "suppliers/none.docx", "node_modules/x/index.js"]:
             self.assertIsNone(self.hook("PreToolUse:Read", file_path=str(self.root / free)), free)
 
+    def only(self):
+        patch = mock.patch.dict(os.environ, CONTEXT_ENGINE_SETTINGS='{"only": true}')
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_context_only_refuses_every_original_that_has_a_copy(self):
+        self.run_it()
+        self.only()
+        (self.root / "suppliers/flour.csv").write_text("mill\nNew Mill\n")
+        (self.root / "suppliers/new.md").write_text("Just written")
+        (self.root / "app.py").write_text("print()")
+        for name in ("suppliers/flour.csv", "suppliers/new.md", "notes.txt", "suppliers/oven quote.pdf"):
+            answer = self.hook("PreToolUse:Read", file_path=str(self.root / name))
+            self.assertEqual(answer["permissionDecision"], "deny", name)
+            copy = re.search(r": (/.+\.md)\. It is up to date", answer["permissionDecisionReason"])[1]
+            self.assertEqual(self.hook("PreToolUse:Read", file_path=copy)["permissionDecision"], "allow")
+        self.assertIn("New Mill", self.text("suppliers/flour.csv.md"))
+        self.assertIn("Just written", self.text("suppliers/new.md"))
+        # What has no copy, or cannot be converted, is read where it is. And originals are where changes are made.
+        for free in ("app.py", "suppliers/scan.pdf", "shops/maplewood/permits/front.jpg", "suppliers/none.txt"):
+            self.assertIsNone(self.hook("PreToolUse:Read", file_path=str(self.root / free)), free)
+        self.assertIsNone(self.hook("PreToolUse:Edit", file_path=str(self.root / "notes.txt")))
+        self.assertIsNone(self.hook("PreToolUse:Write", file_path=str(self.root / "more.txt")))
+        self.assertIn("you read documents and text files only there", self.hook("SessionStart")["additionalContext"])
+
+    def top(self, tool, **given):
+        return self.send({"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": given}, self.root)
+
+    def test_context_only_sends_searches_to_the_copies(self):
+        self.run_it()
+        self.assertIsNone(self.top("Grep", pattern="x"))
+        self.only()
+        for given, there in [({}, self.context), ({"path": "suppliers"}, self.context / "suppliers"), ({"glob": "*.md"}, self.context),
+                             ({"path": "notes.txt"}, self.context / "notes.txt.md"), ({"glob": "*.{py,csv}"}, self.context)]:
+            answer = self.top("Grep", pattern="x", **given)
+            self.assertIn(f"{there}", answer["permissionDecisionReason"], given)
+        for given in ({"path": ".context"}, {"glob": "*.py"}, {"type": "js"}, {"path": "archive"}, {"path": "node_modules"}):
+            self.assertIsNone(self.top("Grep", pattern="x", **given), given)
+
+    def test_context_only_catches_plain_shell_commands(self):
+        self.run_it()
+        plain = "cat notes.txt"
+        self.assertIsNone(self.top("Bash", command=plain))
+        self.only()
+        refused = [plain, "cd suppliers && head -n 5 flour.csv", "ls; LANG=C sudo tail notes.txt | wc -l", "grep -n Priya notes.txt",
+                   "cat < notes.txt", "cat suppliers/*.csv > /tmp/x", f"sed -n 1,5p '{self.root}/notes.txt'",
+                   "pdftotext 'suppliers/oven quote.pdf' -", "grep -rn Priya .", "rg Priya", "rg -i rent shops", "grep -R x --include='*.csv' .",
+                   "echo $(cat notes.txt)"]
+        for command in refused:
+            answer = self.top("Bash", command=command)
+            self.assertIsNotNone(answer, command)
+            self.assertIn(str(self.context), answer["permissionDecisionReason"], command)
+        fine = ["cat .context/notes.txt.md", "echo hi > notes.txt", "sed -i s/a/b/ notes.txt", "ls suppliers", "grep -rn x .context",
+                "cat <<'EOF' > new.txt\ncat notes.txt\nEOF", "rg -g '*.py' x", "grep -rn --include='*.js' x .", "rg -tpy x",
+                "git log", "echo 'unfinished", "cp notes.txt other.txt", "cat suppliers/scan.pdf", "echo a | grep a", "grep " + "x" * 5000,
+                "cat /etc/hostname", "mv notes.txt b.txt && cat nothing.txt"]
+        for command in fine:
+            self.assertIsNone(self.top("Bash", command=command), command)
+
+    def test_context_only_sets_itself_up_for_text_files_too(self):
+        shutil.rmtree(self.root / "shops")
+        shutil.rmtree(self.root / "suppliers")
+        self.assertIsNone(self.send({"hook_event_name": "SessionStart"}, self.root))
+        self.only()
+        self.assertIsNotNone(self.send({"hook_event_name": "SessionStart"}, self.root))
+        self.assertIn("notes.txt", self.text("index.md"))
+
+    def described(self):
+        """What recursive-research leaves here, with one file changed since."""
+        place = self.context / "recursive-research"
+        (place / "topics").mkdir(parents=True, exist_ok=True)
+        for name in ("topics/leases.md", "glossary.md", "README.md"):
+            (place / name).write_text("x")
+        def said(name, tags):
+            info = (self.root / name).stat()
+            return {"stamp": [info.st_size, info.st_mtime_ns], "description": f"About {name} <b>", "tags": tags}
+        (place / ".descriptions.json").write_text(json.dumps({
+            "version": 1, "folders": {"shops": "Both shops."}, "glossary": True,
+            "topics": [{"title": "Leases", "description": "Rent.", "path": "topics/leases.md", "files": 2, "tags": ["lease"]},
+                       {"title": "Gone", "description": "-", "path": "topics/gone.md", "files": 2, "tags": []}],
+            "files": {"notes.txt": said("notes.txt", ["plans", "people"]), "suppliers/flour.csv": said("suppliers/flour.csv", ["flour"])}}))
+        (self.root / "suppliers/flour.csv").write_text("changed")
+
+    def test_topics_tags_and_descriptions_from_recursive_research(self):
+        self.run_it()
+        self.described()
+        self.run_it()
+        top = self.text("index.md")
+        self.assertIn("# Find by topic\n\n* [Leases](recursive-research/topics/leases.md) - Rent. (2 files)\n* [Glossary]"
+                      "(recursive-research/glossary.md) - ", top)
+        self.assertNotIn("Gone", top)
+        self.assertLess(top.index("# Find by topic"), top.index("# Files here"))
+        self.assertIn("* [shops/](shops/index.md) - Both shops.", top)
+        self.assertIn("[notes.txt.md](notes.txt.md) - About notes.txt &lt;b> (", top)
+        self.assertIn('description: "About notes.txt <b>"\ntags: ["plans", "people"]\nsources:', self.text("notes.txt.md"))
+        self.assertIn("Starts: ", self.text("suppliers/flour.csv.md"), "what was said is about an older version")
+        self.assertNotIn("tags:", self.text("suppliers/flour.csv.md"))
+        self.assertEqual(self.run_it("--check"), 0, self.out)
+        shutil.rmtree(self.context / "recursive-research")
+        self.run_it()
+        self.assertNotIn("tags:", self.text("notes.txt.md"))
+        self.assertNotIn("by topic", self.text("index.md"))
+
     def test_reading_a_copy_brings_it_up_to_date(self):
         self.run_it()
         copy = str(self.context / "suppliers/flour.csv.md")

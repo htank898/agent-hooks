@@ -6,7 +6,7 @@ One Claude Code plugin that keeps a project's context current and readable for a
 | --- | --- | --- |
 | [guard](parts/guard/README.md) | Keeps a hash of every file, tells you what changed, and blocks skills until you approve them | no |
 | [dot-context](parts/dot-context/README.md) | Copies every Word, Excel, PowerPoint, PDF and text file into `.context` as Markdown, in Open Knowledge Format | no |
-| [recursive-research](parts/recursive-research/README.md) | Describes every folder, from the deepest up, and redoes only the folders that changed and those above them | yes, Haiku by default |
+| [recursive-research](parts/recursive-research/README.md) | Describes every folder, from the deepest up, sorts the files by topic, makes a glossary, and redoes only the folders that changed and those above them | yes, Haiku by default |
 | [agent-memory](parts/agent-memory/README.md) | Reminds the agent of what it learned about you and the project | no |
 
 Everything an agent needs to read ends up in one place:
@@ -14,7 +14,7 @@ Everything an agent needs to read ends up in one place:
     .context/
       index.md               where to start
       docs/quote.docx.md     a copy of each document, in the project's own layout
-      recursive-research/    a description of each folder
+      recursive-research/    a description of each folder, topics/ and glossary.md
       memories/              the agent's notes, kept out of git
 
 ## Install
@@ -24,7 +24,7 @@ Everything an agent needs to read ends up in one place:
 It needs Python 3.10 or later, Claude Code 2.1.295 or later, and macOS or Linux. Then, in a project:
 
 1. Type `/context-engine:approve all` once. guard blocks every skill until you have.
-2. To have folders described, ask Claude to run recursive-research on the project once. That sends text from your files to Claude, so it never starts by itself. After that it stays up to date.
+2. To have folders described, ask Claude to run recursive-research on the project once. That sends text from your files to Claude, so it does not start by itself unless you [set it to](#settings). After that it stays up to date.
 
 Or skip the install: the [template](../template/README.md) is a `.claude` folder with all of this in it, to start a project from or to copy into one. If a project has that copy and you also have the plugin, only the plugin runs.
 
@@ -52,10 +52,15 @@ All optional, in `~/.claude/context-engine.json` for every project, or `.claude/
     {
       "off": ["agent-memory"],
       "guard": { "files": ["AGENTS.md"] },
-      "recursive-research": { "model": "haiku", "auto": true }
+      "dot-context": { "only": false },
+      "recursive-research": { "model": "haiku", "auto": true, "start": false }
     }
 
 `off` turns parts off. Each part's README has its settings. The project's file wins, except that it can't turn guard off or loosen it, because then a repository you clone could. To leave documents out, use `.contextignore`.
+
+`"only": true` keeps Claude in `.context`: it can no longer read or search a document or text file outside it, and is sent to the copy instead. [How far that goes](parts/dot-context/README.md#reading-only-the-context-folder).
+
+`"start": true` also makes the first description of a project start by itself. That sends text from its files to Claude and uses your account, so it is off until you ask for it.
 
 ## Limits
 
