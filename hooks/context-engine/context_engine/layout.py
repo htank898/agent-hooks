@@ -9,9 +9,11 @@ from pathlib import Path
 
 from . import files
 
-STATE_DIR = ".dot-context"
+STATE_DIR = ".context-engine"
 CONTEXT_DIR = ".context"
-MEMORY_DIR = "memories"  # in the context folder, where the agent-memory plugin keeps an agent's own notes
+# In the context folder, but kept by other plugins: an agent's own notes (agent-memory), and the READMEs that Claude writes.
+OTHERS = {"memories", "recursive-research"}
+PAGE_BEFORE = "<!-- recursive-research:start "
 BEFORE = ".recursive-research"  # these folders were part of that tool until its version 0.4
 
 
@@ -58,7 +60,7 @@ def choose(root, share):
         return Layout(root, inside)
     if sync_service(root) and not share:
         return Layout(root, outside(root))
-    if inside.is_symlink() or (inside.exists() and [p.name for p in inside.iterdir()] != [MEMORY_DIR]):
+    if inside.is_symlink() or (inside.exists() and (not any(inside.iterdir()) or {p.name for p in inside.iterdir()} - OTHERS)):
         raise LayoutError(f"there is already a {CONTEXT_DIR} folder here that this tool did not make.")
     return Layout(root, inside)
 
@@ -69,7 +71,13 @@ def take_over(where):
     if where.out == outside(where.root) and not where.out.exists() and (old / BEFORE).is_dir():
         where.out.parent.mkdir(parents=True, exist_ok=True)
         old.rename(where.out)
-    shutil.rmtree(where.out / BEFORE, ignore_errors=True)
+    if not (where.out / BEFORE).is_dir():
+        return
+    for page in [*where.out.rglob("README.md"), *where.out.rglob("index.md")]:
+        # The first page stays until it is written again, for the keys that people added to it.
+        if page != where.start and not page.is_symlink() and not is_others(where, page) and PAGE_BEFORE in files.read(page):
+            page.unlink()
+    shutil.rmtree(where.out / BEFORE)
 
 
 def covering(path):
@@ -86,8 +94,13 @@ def covering(path):
     return None
 
 
-def _known(where):
-    return Path.home() / STATE_DIR / "known" / files.digest(f"{where.root}\n{where.out}")[:16]
+def is_others(where, path):
+    """Whether this path in the context folder belongs to another plugin."""
+    return where.out in path.parents and path.relative_to(where.out).parts[0] in OTHERS
+
+
+def _known(where, home=STATE_DIR):
+    return Path.home() / home / "known" / files.digest(f"{where.root}\n{where.out}")[:16]
 
 
 def remember(where):
@@ -98,6 +111,20 @@ def remember(where):
 
 def is_known(where):
     return _known(where).is_file()
+
+
+def _before(root):
+    return [out for out in (root / CONTEXT_DIR, outside(root, BEFORE)) if (out / BEFORE).is_dir()]
+
+
+def was_made_before(root):
+    """Whether recursive-research made a context folder for this folder, before this was its own tool."""
+    return bool(_before(root))
+
+
+def was_known(root):
+    """Whether that was done on this computer, and not in a folder that was downloaded since."""
+    return any(_known(Layout(root, out), BEFORE).is_file() for out in _before(root))
 
 
 def forget(where):

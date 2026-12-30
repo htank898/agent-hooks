@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keep a context folder current and structured correctly, and have agents read it instead of the originals. Calls no model.
 
-It acts only in folders that dot-context has been run on, on this computer."""
+It sets itself up in a project that holds documents. It leaves a context folder alone that came from somewhere else."""
 import json
 import os
 import subprocess
@@ -11,9 +11,10 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PLUGIN))
 
-from dot_context import convert, files, layout, okf, tree
+from context_engine import convert, files, layout, okf, tree
 
 SYNC_SECONDS = 100
+FIRST_SECONDS = 570  # the first time, the packages are installed and every document is new
 MAX_NAMED = 20
 
 
@@ -33,8 +34,8 @@ def main():
     inside = where.out == path or where.out in path.parents
     tool = event["tool_name"]
     if tool in ("Write", "Edit", "NotebookEdit"):
-        if inside and not is_note(where, path):
-            return deny(f"{where.out} is written by dot-context, and changes there are lost. "
+        if inside and not is_others(where, path):
+            return deny(f"{where.out} is written by context-engine, and changes there are lost. "
                         f"Change the original in {where.root} instead. The copy follows by itself.")
         return None
     return read_copy(cwd, where, path) if inside else read_original(where, path, given)
@@ -49,21 +50,30 @@ def locate(cwd, named):
     return path, where if where and layout.is_known(where) else None
 
 
-def is_note(where, path):
-    """An agent's own note, unless the documents have a folder of that name too and this is a copy from it."""
-    return where.out / layout.MEMORY_DIR in path.parents and not (path.is_file() and tree.is_ours(path))
+def is_others(where, path):
+    """Another plugin's file, unless the documents have a folder of that name too and this is a copy from it."""
+    return layout.is_others(where, path) and not (path.is_file() and tree.is_ours(path))
 
 
 def start(cwd):
     where = layout.covering(cwd.resolve())
-    if not where or not layout.is_known(where):
+    first = not where and to_set_up(cwd)
+    if first:
+        where = first
+    if not where or not (first or layout.is_known(where)):
         return None
-    done, why = attempt(where, timeout=SYNC_SECONDS)
+    done, why = attempt(where, timeout=FIRST_SECONDS if first else SYNC_SECONDS)
+    where = layout.existing(where.root) or where
     answer, note = {}, "Every document that can be read was converted and brought up to date just now."
     if not done:
         note = (f"The conversion failed just now ({why}), so new files can be missing. Tell the user before you rely on "
                 "it. Each document is still checked when you read its copy.")
-        answer["systemMessage"] = f"dot-context could not convert the documents in {where.root}: {why}"
+        answer["systemMessage"] = f"context-engine could not convert the documents in {where.root}: {why}"
+        if not where.state.is_dir():
+            return answer
+    elif first:
+        answer["systemMessage"] = (f"context-engine converted the documents in {where.root} to Markdown, in {where.out}. "
+                                   "To stop that here, put a line with * in a .contextignore file.")
     found = strays(where)
     accept(where, found)
     note += problems(where, found)
@@ -72,6 +82,22 @@ def start(cwd):
         f"Start at {where.start}, and read and search in {where.out} by its full path, because a plain "
         "search skips hidden folders. Do not convert Word, Excel, PowerPoint or PDF files yourself to read them. "
         "Make changes in the originals, never in the copies.")}}
+
+
+def to_set_up(cwd):
+    """Where the context folder goes in a project that has documents and no context folder yet, or None."""
+    root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or cwd).resolve()
+    if root in (Path(root.anchor), Path.home()) or root in Path.home().parents:
+        return None
+    before = next((folder for folder in (root, *root.parents) if layout.was_made_before(folder)), None)
+    if before and not layout.was_known(before):
+        return None  # it came with a download
+    root = before or root
+    try:
+        where = layout.choose(root, False)
+    except layout.LayoutError:
+        return None  # a .context folder from another tool
+    return where if tree.has_documents(where) else None
 
 
 def problems(where, found):
@@ -106,7 +132,7 @@ def stop(cwd, again):
     listed = "\n".join(f"- {name}" for name in new)
     if again:
         accept(where, found)  # asked once already, so leave it to the person
-        return {"systemMessage": f"dot-context: these files do not belong in {where.out}:\n{listed}"}
+        return {"systemMessage": f"context-engine: these files do not belong in {where.out}:\n{listed}"}
     return {"decision": "block", "reason": (
         f"These files do not belong in {where.out}, which holds only an index.md per folder and the Markdown copy of "
         f"each document in {where.root}:\n{listed}\nIf you made them in this session, move them to where they belong in "
@@ -176,7 +202,7 @@ def read_copy(cwd, where, path):
             return deny(f"The original of {path.name} is gone, so this copy is out of date.")
         if not refresh(where, file):
             return deny(f"{file.path} has changed, and its copy could not be brought up to date. "
-                        "Read the original, or run dot-context to see why.")
+                        "Read the original, or run context-engine to see why.")
     project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or cwd).resolve()
     same = project == where.root or where.root in project.parents or project in where.root.parents
     return allow() if same else None
@@ -213,7 +239,7 @@ def attempt(where, *args, timeout):
 
 def allow():
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow",
-                                   "permissionDecisionReason": "Markdown copy made by dot-context"}}
+                                   "permissionDecisionReason": "Markdown copy made by context-engine"}}
 
 
 def deny(reason):

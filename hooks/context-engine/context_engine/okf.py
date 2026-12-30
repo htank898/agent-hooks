@@ -11,8 +11,7 @@ from urllib.parse import quote
 from . import VERSION, convert, files
 
 SPEC_VERSION = "0.3"
-WRITTEN = "<!-- Written by dot-context, and replaced on the next run. -->"
-OURS_BEFORE = "<!-- recursive-research:start "
+WRITTEN = "<!-- Written by context-engine, and replaced on the next run. -->"
 MAX_SAME = 20
 MAX_NAMES = 6
 RESERVED = {"index.md", "log.md"}
@@ -41,7 +40,7 @@ def concept(file):
 
 
 def is_ours(text):
-    return WRITTEN in text or OURS_BEFORE in text
+    return WRITTEN in text
 
 
 def index(folder, source):
@@ -134,4 +133,4 @@ def _time(stamp=None):
 
 
 def _actor():
-    return f"dot-context/{VERSION}"
+    return f"context-engine/{VERSION}"

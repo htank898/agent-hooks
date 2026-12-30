@@ -117,18 +117,13 @@ def test_auto_lint(project):
     assert blocked([r for r in project.run("Stop", last_assistant_message="Done.") if "auto-lint" in r[1]], "F821")
 
 
-def test_file_guard(project):
-    (project.claude / "file-guard.json").write_text('{"layout": "para"}')
-    assert blocked(project.write("stray.md", "x"), "file-guard")
-
-
 def test_skill_guard(project):
-    skill = project.claude / "skills/file-layout/SKILL.md"
-    done = project.run("UserPromptExpansion", command_name="approve", command_args="file-layout")
+    skill = project.claude / "skills/open-knowledge/SKILL.md"
+    done = project.run("UserPromptExpansion", command_name="approve", command_args="open-knowledge")
     assert any(json.loads(text or "{}").get("continue") is False and "approved, " in text for _, text in done)
-    assert not blocked(project.tool("Skill", skill="file-layout"), "skill-guard")
+    assert not blocked(project.tool("Skill", skill="open-knowledge"), "skill-guard")
     skill.write_text(skill.read_text() + "more\n")
-    assert blocked(project.tool("Skill", skill="file-layout"), "/approve file-layout")
+    assert blocked(project.tool("Skill", skill="open-knowledge"), "/approve open-knowledge")
 
 
 def test_citation_guard_checks_its_agents_only(project):
@@ -149,7 +144,7 @@ def test_agent_memory(project):
     assert set(project.run("UserPromptSubmit", prompt="hi")) == {(0, "")}
 
 
-def test_dot_context_starts(project):
-    done = subprocess.run([sys.executable, "-B", project.claude / "hooks/dot-context/scripts/hook.py"], env=project.env, capture_output=True, text=True,
+def test_context_engine_starts(project):
+    done = subprocess.run([sys.executable, "-B", project.claude / "hooks/context-engine/scripts/hook.py"], env=project.env, capture_output=True, text=True,
                           input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Read", "cwd": str(project.root), "tool_input": {"file_path": "a.md"}}))
     assert (done.returncode, done.stdout, done.stderr) == (0, "", "")

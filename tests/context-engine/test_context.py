@@ -1,6 +1,6 @@
 """The context folder, and the hooks that keep it in order. Runs the real command and the real hook script.
 
-    python -m unittest discover tests/dot-context"""
+    python -m unittest discover tests/context-engine"""
 import contextlib
 import hashlib
 import io
@@ -18,12 +18,12 @@ from urllib.parse import unquote
 
 import sample
 
-PLUGIN = Path(__file__).resolve().parents[2] / "hooks/dot-context"
+PLUGIN = Path(__file__).resolve().parents[2] / "hooks/context-engine"
 sys.path.insert(0, str(PLUGIN))
-from dot_context import VERSION, cli, layout, tree
+from context_engine import VERSION, cli, files, layout, tree
 
 HOOK = PLUGIN / "scripts" / "hook.py"
-STATE = ".dot-context"
+STATE = ".context-engine"
 INSTALLED = Path.home() / STATE / "python"  # so that the packages are not installed again for every test
 
 
@@ -266,8 +266,8 @@ class ContextTest(Base):
         self.run_it()
         self.context = layout.existing(self.root).out
         for path in self.context.rglob("*.md"):
-            text = path.read_text().replace("dot-context copy v=2", "recursive-research copy v=1")
-            path.write_text(text.replace("<!-- Written by dot-context", "<!-- recursive-research:start pad=0 -->\n<!--"))
+            text = path.read_text().replace("context-engine copy v=2", "recursive-research copy v=1")
+            path.write_text(text.replace("<!-- Written by context-engine", "<!-- recursive-research:start pad=0 -->\n<!--"))
         shutil.rmtree(self.context / STATE)
         (self.context / ".recursive-research").mkdir()
         if self.context != out:
@@ -277,8 +277,11 @@ class ContextTest(Base):
 
     def test_takes_over_from_recursive_research(self):
         self.older(self.context)
-        self.assertIsNone(self.hook("SessionStart"))
-        self.assertEqual(self.run_it(), 0, self.out)
+        self.assertIsNone(self.hook("SessionStart"), "it could have come with a download")
+        known = self.home / ".recursive-research/known" / files.digest(f"{self.root}\n{self.context}")[:16]
+        known.parent.mkdir(parents=True)
+        known.write_text("")
+        self.assertIn("converted", self.hook("SessionStart")["additionalContext"])
         self.assertFalse((self.context / ".recursive-research").exists())
         self.assertNotIn("recursive-research", "".join(p.read_text() for p in self.context.rglob("*.md")))
         self.assertEqual(self.run_it("--check"), 0, self.out)
@@ -296,10 +299,10 @@ class ContextTest(Base):
         """It finds the copies by themselves, so these must not change without changing it too."""
         self.run_it()
         quote = self.root / "suppliers/oven quote.pdf"
-        size, _, digest = json.loads(self.text(".dot-context/cache.json"))["seen"]["suppliers/oven quote.pdf"]
+        size, _, digest = json.loads(self.text(".context-engine/cache.json"))["seen"]["suppliers/oven quote.pdf"]
         self.assertEqual((size, digest), (quote.stat().st_size, hashlib.sha256(quote.read_bytes()).hexdigest()))
         self.assertRegex(self.text("suppliers/oven quote.pdf.md"), re.compile(
-            rf"\A---\n.*?\n---\n<!-- dot-context copy v=\d+ source={digest} body=\w+ -->\n> Readable copy of .*\n\n", re.DOTALL))
+            rf"\A---\n.*?\n---\n<!-- context-engine copy v=\d+ source={digest} body=\w+ -->\n> Readable copy of .*\n\n", re.DOTALL))
 
     def test_version(self):
         self.assertEqual(json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())["version"], VERSION)
@@ -332,6 +335,17 @@ class ContextTest(Base):
         (self.context / "suppliers/index.md").unlink()
         (self.context / "suppliers/index.md").mkdir()
         self.assertIn("The conversion failed just now (", self.hook("SessionStart")["additionalContext"])
+
+    def test_what_recursive_research_writes_is_left_alone(self):
+        page = self.context / "recursive-research/suppliers/README.md"
+        page.parent.mkdir(parents=True)
+        page.write_text("<!-- recursive-research:start pad=0 -->\nwritten by Claude")
+        self.assertEqual(self.run_it(), 0, self.out)
+        self.assertEqual(self.run_it("--check"), 0, self.out)
+        self.assertIsNone(self.hook("Stop"))
+        self.assertNotIn("not written by this tool", self.hook("SessionStart")["additionalContext"])
+        self.run_it("--clean")
+        self.assertEqual(self.context_files(), {"recursive-research/suppliers/README.md"})
 
     def test_an_agents_memories_are_left_alone(self):
         note = self.context / "memories/likes-tables.md"
@@ -380,8 +394,28 @@ class ContextTest(Base):
         said = json.loads(run.stdout) if run.stdout else None
         return said and said.get("hookSpecificOutput", said)
 
+    def test_session_start_sets_itself_up_where_there_are_documents(self):
+        said = self.send({"hook_event_name": "SessionStart"}, self.root)["additionalContext"]
+        self.assertIn(str(self.context / "index.md"), said)
+        self.assertIn("suppliers/oven quote.pdf.md", self.context_files())
+        self.assertEqual({k: v for k, v in self.snapshot().items() if not k.startswith(".context/")}, self.originals)
+        self.assertEqual(self.run_it("--check"), 0, self.out)
+
+    def test_session_start_sets_nothing_up_elsewhere(self):
+        for path in [*self.root.rglob("*.docx"), *self.root.rglob("*.pdf"), *self.root.rglob("*.pptx"), *self.root.rglob("*.xlsx")]:
+            path.rename(path.with_suffix(".bin"))
+        self.assertIsNone(self.send({"hook_event_name": "SessionStart"}, self.root), "no documents")
+        sample.lease(self.root / "lease.docx")
+        (self.root / ".contextignore").write_text("*\n")
+        self.assertIsNone(self.send({"hook_event_name": "SessionStart"}, self.root), "turned off")
+        (self.root / ".contextignore").unlink()
+        self.context.mkdir()
+        (self.context / "theirs.txt").write_text("x")
+        self.assertIsNone(self.send({"hook_event_name": "SessionStart"}, self.root), "another tool's folder")
+        sample.lease(self.home / "lease.docx")
+        self.assertIsNone(self.send({"hook_event_name": "SessionStart"}, self.home), "the home folder")
+
     def test_session_start_refreshes_and_points_there(self):
-        self.assertIsNone(self.hook("SessionStart"))
         self.run_it()
         (self.root / "suppliers/salt.txt").write_text("Sea salt")
         said = self.hook("SessionStart")["additionalContext"]

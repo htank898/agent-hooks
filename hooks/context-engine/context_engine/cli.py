@@ -1,4 +1,4 @@
-"""dot-context: keep a Markdown copy of every document in a folder, in a .context folder beside them. Calls no model."""
+"""context-engine: convert every document in a folder into Open Knowledge Format, in a .context folder. Calls no model."""
 from __future__ import annotations
 
 import argparse
@@ -198,12 +198,12 @@ def describe(where):
 
 def clean(where):
     """Remove everything this tool wrote. What people put in the context folder stays."""
+    layout.take_over(where)
     top = tree.scan(where)
     for path in [*tree.expected(top), *top.leftovers]:
         if path.is_file() and tree.is_ours(path):
             path.unlink()
-    for name in (layout.STATE_DIR, layout.BEFORE):
-        shutil.rmtree(where.out / name, ignore_errors=True)
+    shutil.rmtree(where.state, ignore_errors=True)
     if where.out.is_dir():
         for folder in sorted((p for p in where.out.rglob("*") if p.is_dir() and not p.is_symlink()), reverse=True):
             if not any(folder.iterdir()):
@@ -217,7 +217,7 @@ def clean(where):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="dot-context", description=__doc__)
+    parser = argparse.ArgumentParser(prog="context-engine", description=__doc__)
     parser.add_argument("folder", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--plan", action="store_true", help="show what a run would cover, and change nothing")

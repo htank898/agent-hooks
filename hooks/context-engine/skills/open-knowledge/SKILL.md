@@ -9,7 +9,7 @@ description: Turn a folder of files into an Open Knowledge Format (OKF) bundle, 
 
 ## Make a bundle
 
-Follow the `dot-context` skill. The `.context` folder it makes is the bundle.
+Follow the `context-engine` skill. The `.context` folder it makes is the bundle.
 
 ## Answer from a bundle
 
@@ -23,7 +23,7 @@ Change the original file. Edits to the copies are lost. The one exception is the
 
 ## Hand it to someone else
 
-Copy the `.context` folder without its `.dot-context` and `memories` folders, under a name that does not start with a dot. Tell the user first that:
+Copy the `.context` folder without its `.context-engine` and `memories` folders, under a name that does not start with a dot. Tell the user first that:
 
 - the top `index.md` names the folder's full path on this computer
 - links to the originals only work next to them

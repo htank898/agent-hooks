@@ -1,6 +1,8 @@
-# dot-context
+# context-engine
 
-Keeps a Markdown copy of every document in a folder, so that agents can read what is in Word, Excel, PowerPoint and PDF files. The copies go in a `.context` folder, in the same layout as the originals. Hooks keep it current and structured correctly. Ordinary code does all of it, and no model is called.
+Converts every document in a folder into Google's [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format), so that agents can read what is in Word, Excel, PowerPoint and PDF files. That format is plain Markdown with a few lines at the top that say what a file is and where it came from.
+
+The result goes in a `.context` folder, in the same layout as the originals, which are never changed. Hooks keep it current and structured correctly. Ordinary code does all of it, and no model is called.
 
     Bakery/                          Bakery/.context/
       suppliers/                       index.md
@@ -13,39 +15,43 @@ To have a README written for every folder as well, see [recursive-research](http
 
 ## Use it
 
-    claude plugin install dot-context --marketplace htank898/context-engineering-tools
+    claude plugin install context-engine --marketplace htank898/context-engineering-tools
 
 Or [drag this folder into your project](../../README.md#as-plain-hooks) as a plain hook.
 
-Then use `/dot-context` on a folder, or run the command yourself:
+That is all. When a session starts in a project that has Word, Excel, PowerPoint, PDF or similar files, the hook converts everything and keeps it current from then on. The first time can take a few minutes, because it also installs the packages that read documents.
+
+To leave some files out, put names or path patterns in `.contextignore` at the top of the folder, one per line. A line with `*` turns it off for that project. In a git repository, add `.context/` to `.gitignore` unless you want the copies committed.
+
+`/context-engine` does the same for any other folder, or run the command yourself:
 
     python3 scripts/context.py ~/Documents/Bakery            # make it, or bring it up to date
     python3 scripts/context.py ~/Documents/Bakery --plan     # what it would cover. Changes nothing
     python3 scripts/context.py ~/Documents/Bakery --check    # current and structured correctly? Exits with 1 if not
     python3 scripts/context.py ~/Documents/Bakery --clean    # remove everything it wrote
 
-It needs Python 3.10 or later. The first run puts the packages that read documents (about 250 MB) in `~/.dot-context/python`, exactly those that `requirements.txt` names, and stops if a download does not match its checksum.
+It needs Python 3.10 or later. The first run puts the packages that read documents (about 250 MB) in `~/.context-engine/python`, exactly those that `requirements.txt` names, and stops if a download does not match its checksum.
 
 ## What the hooks do
 
-They act only in folders where you have run the command on this computer.
+They leave a `.context` folder alone that came with a download or from another tool, until you run the command on it yourself.
 
 | When | What happens |
 | --- | --- |
-| A session starts in the folder | The copies are brought up to date, and Claude is told to read `.context` first, which documents could not be converted, and what is there that does not belong. If the conversion itself fails, you see why |
+| A session starts in the folder | Everything new or changed is converted, and Claude is told to read `.context` first, which documents could not be converted, and what is there that does not belong. If the conversion itself fails, you see why |
 | Claude tries to read a PDF | It is sent to the copy, which is updated first if the file changed. Asking for named pages still works |
 | Claude tries to read a Word, Excel or PowerPoint file | Claude Code refuses these itself, before a hook can step in. Right after, a hook updates the copy and tells Claude to read that instead |
 | Claude reads a copy | It is updated first if the original changed. No permission is asked if the session is in the same folder tree and the file is one this tool wrote |
 | Claude writes or edits in `.context` | Blocked, and pointed to the original |
 | Claude finishes | `.context` is put in order again, whatever a shell command did to it or to the originals. If there is a new file in it that does not belong, Claude is sent back once to move it |
 
-**Structured correctly** means that `.context` holds one copy per document and one `index.md` per folder and nothing else, that each copy matches its original and was not edited, and that the frontmatter is right. Files that this tool did not write are reported, never deleted. `.context/memories` is left alone: it is where [agent-memory](../agent-memory/README.md), a separate plugin, keeps an agent's own notes.
+**Structured correctly** means that `.context` holds one copy per document and one `index.md` per folder and nothing else, that each copy matches its original and was not edited, and that the frontmatter is right. Files that this tool did not write are reported, never deleted. Two folders in it belong to other plugins and are left alone: `memories`, for an agent's own notes ([agent-memory](../agent-memory/README.md)), and `recursive-research`, for the READMEs that Claude writes ([recursive-research](https://github.com/htank898/recursive-research)).
 
 A shell command can still open an original. Searching a context folder kept outside the project follows the usual permission rules.
 
 ## Open Knowledge Format
 
-The context folder is a bundle in Google's [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) 0.3, so other tools that read the format can use it. Each copy starts like this:
+The context folder is a bundle in version 0.3 of the format, so other tools that read it can use it. Each copy starts like this:
 
     ---
     type: PDF Document
@@ -56,7 +62,7 @@ The context folder is a bundle in Google's [Open Knowledge Format](https://githu
         resource: "../../suppliers/oven%20quote.pdf"
         title: "oven quote.pdf"
         last_modified: "2026-11-02T09:30:00Z"
-    generated: { by: "dot-context/0.1.0", at: "2026-12-30T14:21:50Z" }
+    generated: { by: "context-engine/0.1.0", at: "2026-12-30T14:21:50Z" }
     ---
 
 The description is how the document starts, or the names of a workbook's sheets. `generated` is when the contents were last copied. There is never a `verified` entry, because nobody has checked the copy. Keys that you add at the top of the first `index.md`, such as `license`, are kept.
@@ -72,23 +78,21 @@ The description is how the document starts, or the names of a workbook's sheets.
 | Likely secrets, such as `*.key` and `credentials*` | Listed as not read. They are recognized by file name only |
 | Hidden files, links, `node_modules` and similar, anything git ignores | Skipped |
 
-To skip more, put names or path patterns in `.contextignore` at the top of the folder, one per line.
-
 - Copies hold the text. Pictures and charts stay in the original.
 - Word headers, comments and text boxes are added at the end of the copy. Excel copies keep cell addresses and formulas.
 
 ## SharePoint, OneDrive and other synced folders
 
-OneDrive does not document any rule that skips names starting with a dot, and only an administrator can exclude a folder by name, with a [Windows policy](https://learn.microsoft.com/en-us/sharepoint/use-group-policy). So in a folder synced by OneDrive, SharePoint, iCloud Drive, Dropbox or Google Drive, the context folder is kept outside, in `~/.dot-context`, where nothing uploads it. To share it with everyone who has the library, start with `--share`, which puts `.context` inside.
+OneDrive does not document any rule that skips names starting with a dot, and only an administrator can exclude a folder by name, with a [Windows policy](https://learn.microsoft.com/en-us/sharepoint/use-group-policy). So in a folder synced by OneDrive, SharePoint, iCloud Drive, Dropbox or Google Drive, the context folder is kept outside, in `~/.context-engine`, where nothing uploads it. To share it with everyone who has the library, start with `--share`, which puts `.context` inside.
 
 Files that are only in the cloud are listed, but not read, because reading would download them. `--download` reads them too. Afterwards they can go back to the cloud, and the copies stay valid until the file changes.
 
 ## Coming from recursive-research
 
-Until its version 0.4, that plugin made the `.context` folder. Run the command above once on the same folder and it carries on with what is there. Descriptions that Claude wrote for each file are replaced, because no model is involved any more. A `.recursive-researchignore` file is still followed if there is no `.contextignore`.
+Until its version 0.4, that plugin made the `.context` folder. This one carries on with what is there the next time a session starts in the folder. Descriptions that Claude wrote for each file are replaced, because no model is involved any more. A `.recursive-researchignore` file is still followed if there is no `.contextignore`.
 
 ## Test
 
     python3 -m venv /tmp/dev && /tmp/dev/bin/pip install --no-deps --require-hashes -r requirements.txt
     /tmp/dev/bin/pip install python-docx pyyaml reportlab
-    /tmp/dev/bin/python -m unittest discover ../../tests/dot-context
+    /tmp/dev/bin/python -m unittest discover ../../tests/context-engine

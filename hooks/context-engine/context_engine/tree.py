@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import convert, files, okf
-from .layout import MEMORY_DIR
+from .layout import is_others
 
 IGNORE_FILES = (".contextignore", ".recursive-researchignore")  # the first one that is there
 SKIP_DIRS = {"node_modules", "__pycache__", "venv", "env", "site-packages", "target", "dist", "build",
@@ -65,6 +65,16 @@ def scan(layout, download=False):
     return top
 
 
+def has_documents(layout):
+    """Whether there is a Word file, PDF or similar to convert. A quick look by name first, as most projects have none."""
+    for path, folders, names in os.walk(layout.root):
+        folders[:] = [f for f in folders if not f.startswith(".") and f.lower() not in SKIP_DIRS]
+        if any(Path(name).suffix.lower() in convert.SUFFIXES for name in names):
+            return any(f.copy and f.kind == "convert" and not f.cloud
+                       for folder in walk(scan(layout)) for f in folder.files)
+    return False
+
+
 def expected(top):
     """Everything a context folder may hold: one index.md per folder, and one copy per document."""
     return {p for f in walk(top) for p in [f.index, *(x.copy for x in f.files if x.copy)]}
@@ -73,10 +83,10 @@ def expected(top):
 def strays(layout, top):
     """What does not belong in the context folder, because it is not written from an original.
 
-    An agent's own notes do, although another plugin keeps them."""
+    What other plugins keep there does."""
     allowed = expected(top)
     return [p for p in contents(layout) if p not in allowed and not is_ours(p)
-            and layout.out / MEMORY_DIR not in p.parents]
+            and not is_others(layout, p)]
 
 
 def contents(layout):
@@ -177,7 +187,7 @@ def _cloud_only(entry):
 def is_ours(path):
     if path.is_symlink():
         return False
-    return convert.is_copy(path) or (path.name in ("index.md", "README.md") and okf.is_ours(files.read(path)))
+    return convert.is_copy(path) or (path.name == "index.md" and okf.is_ours(files.read(path)))
 
 
 def _skipped(entry, rel, patterns):

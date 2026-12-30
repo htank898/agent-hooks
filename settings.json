@@ -56,17 +56,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/dot-context\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/dot-context/scripts/hook.py\"",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/context-engine\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/context-engine/scripts/hook.py\"",
             "timeout": 120
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard/scripts/guard.py\"",
-            "timeout": 60
           }
         ]
       },
@@ -114,17 +105,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/dot-context\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/dot-context/scripts/hook.py\"",
-            "timeout": 120
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard/scripts/guard.py\"",
-            "timeout": 60
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/context-engine\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/context-engine/scripts/hook.py\"",
+            "timeout": 600
           }
         ]
       },
@@ -176,19 +158,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/dot-context\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/dot-context/scripts/hook.py\"",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/context-engine\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/context-engine/scripts/hook.py\"",
             "timeout": 120
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit|NotebookEdit|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard/scripts/guard.py\"",
-            "timeout": 60,
-            "onFailure": "block"
           }
         ]
       },
@@ -277,15 +248,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard/scripts/guard.py\"",
-            "timeout": 60
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard/scripts/guard.py\"",
             "timeout": 180
           }
@@ -297,7 +259,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/dot-context\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/dot-context/scripts/hook.py\"",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/context-engine\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/context-engine/scripts/hook.py\"",
             "timeout": 120
           }
         ]
