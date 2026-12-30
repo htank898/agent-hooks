@@ -1,6 +1,6 @@
 # citation-guard
 
-Three Claude Code hooks for research agents. Every claim must be a direct quote, in the text itself, from a source in your library of accepted materials. Anything else can't be saved. The first two hooks use fixed rules and make no model calls. The third asks a small model.
+Three Claude Code hooks that stop a research agent from inventing citations. Every claim must be a direct quote, in the text itself, from a source in your library of accepted materials. Anything else can't be saved. The first two hooks use fixed rules and make no model calls. The third asks a small model.
 
 | Hook | Question it answers | What it does |
 |---|---|---|
@@ -54,7 +54,7 @@ This leans more on the model's judgment than quotes do, so use it only where par
 
 Needs Python 3.9 or later, and Claude Code 2.1.295 or later. PDFs also need `pdftotext` (from poppler).
 
-1. Install the plugin: `/plugin marketplace add htank898/context-engineering-tools`, then `/plugin install citation-guard@context-engineering-tools`.
+1. Install the plugin: `claude plugin install citation-guard --marketplace htank898/context-engineering-tools`.
 2. Copy `library-starter/` into your project and rename it `library`. Put accepted files in it, and list accepted web pages in `library/accepted.txt`. An address ending in `/` accepts every page below it. The addresses there now are examples.
 
 The third hook starts Claude itself, so Claude Code must be signed in on that computer. If you use an API key instead of signing in, check that hooks can see it.
