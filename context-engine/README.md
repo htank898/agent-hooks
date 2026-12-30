@@ -21,7 +21,7 @@ Everything an agent needs to read ends up in one place:
 
     claude plugin install context-engine --marketplace htank898/context-engineering-tools
 
-It needs Python 3.10 or later, Claude Code 2.1.295 or later, and macOS or Linux. Then, in a project:
+It needs Python 3.10 or later, Claude Code 2.1.295 or later, and Windows, macOS or Linux. Then, in a project:
 
 1. Type `/context-engine:guard all approve` once. guard blocks every skill until you have.
 2. To have folders described, ask Claude to run recursive-research on the project once. That sends text from your files to Claude, so it never starts by itself. After that it stays up to date.
@@ -32,7 +32,7 @@ If you have guard, skill-guard, agent-memory or recursive-research installed as 
 
 ## What happens when
 
-Claude Code starts the hooks of an event all at once. These parts build on each other, so one script, `run.py`, runs them in order and gives one answer.
+Claude Code starts the hooks of an event all at once. These parts build on each other, so one script, `run.py`, runs them in order and gives one answer. `start.ps1` finds Python and starts it, on every system.
 
 | When | guard | open-knowledge | recursive-research | agent-memory |
 | --- | --- | --- | --- | --- |
@@ -64,4 +64,4 @@ All optional, in `~/.claude/context-engine.json` for every project, or `.claude/
 
 ## Changing it
 
-Each part is a plugin of its own in `parts`, with its events in its `.claude-plugin/plugin.json`. After changing those, run `python3 tools/build_bundle.py`. recursive-research is developed in [its own repository](https://github.com/htank898/recursive-research), and `python3 tools/copy_recursive_research.py` brings a version of it in here. `python3 tools/build_template.py FOLDER` makes the template project.
+Each part is a plugin of its own in `parts`, with its events in its `.claude-plugin/plugin.json`. After changing those, run `python3 tools/build_bundle.py`. recursive-research is developed in [its own repository](https://github.com/htank898/recursive-research), and `python3 tools/copy_recursive_research.py` brings a version of it in here. `python3 tools/build_template.py FOLDER` makes the template project. `python3 tests/real_claude.py` tries that in the real Claude Code, without an account. GitHub runs it and the other tests on Windows, macOS and Linux for every pull request.

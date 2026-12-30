@@ -62,8 +62,9 @@ def hook(event):
             break
     else:
         return
-    # Its own process group, so that it finishes even if the session is closed first.
-    apart = {"creationflags": 0x208} if sys.platform == "win32" else {"start_new_session": True}
+    # Its own process group, so that it finishes even if the session is closed first. On Windows also without a window,
+    # which the claude command it starts would otherwise open.
+    apart = {"creationflags": 0x08000200} if sys.platform == "win32" else {"start_new_session": True}
     subprocess.Popen([sys.executable, os.path.abspath(sys.argv[0]), str(root), str(time.time())], cwd=root,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **apart)
     if entry["problem"] and event["hook_event_name"] == "SessionStart":

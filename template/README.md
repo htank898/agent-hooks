@@ -11,7 +11,7 @@ A `.claude` folder that keeps a project's context current and readable for Claud
 
 ## Start
 
-You need Claude Code 2.1.295 or later, signed in, and Python 3.10 or later as `python3`, on macOS or Linux. Without `python3`, the hooks block most of what Claude does.
+You need Claude Code 2.1.295 or later, signed in, and Python 3.10 or later, on Windows, macOS or Linux. Without Python, the hooks block most of what Claude does, and say why.
 
 1. Choose **Use this template** on GitHub and clone the result. Or copy `.claude` into your project. If it has a `.claude/settings.json` already, add what is under `"hooks"` and `"permissions"` here to it.
 2. Open the folder in Claude Code and type `/guard all approve`. Skills are blocked until you do, including the ones in here and the ones you already have.

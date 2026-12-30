@@ -213,3 +213,40 @@ def test_a_copy_in_a_project_leaves_the_work_to_an_installed_plugin(bundle):
     for on, answer in ((True, False), (False, True)):
         (bundle.home / "settings.json").write_text(json.dumps({"enabledPlugins": {"context-engine@x": on}}))
         assert bool(bundle.run("SessionStart")) is answer
+
+
+# ---- start.ps1, in every shell that Claude Code uses for hooks
+
+SHELLS = [["sh", "-c"]] if os.name != "nt" else [[r"C:\Program Files\Git\bin\bash.exe", "-c"], ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"],
+                                                 ["pwsh", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"]]
+
+
+def start(shell, bundle, raw, **env):
+    shutil.copy(BUNDLE / "start.ps1", bundle.folder)
+    line = '. "${CLAUDE_PLUGIN_ROOT}/start.ps1"'
+    if "-Command" in shell:
+        line = line.replace("${CLAUDE_PLUGIN_ROOT}", "${env:CLAUDE_PLUGIN_ROOT}")  # as Claude Code does
+    env = {**os.environ, "CLAUDE_PROJECT_DIR": str(bundle.project), "CLAUDE_CONFIG_DIR": str(bundle.home), "CLAUDE_PLUGIN_ROOT": str(bundle.folder), **env}
+    return subprocess.run([shutil.which(shell[0]), *shell[1:], line], input=raw.encode(), env=env, capture_output=True, timeout=60)
+
+
+@pytest.mark.parametrize("shell", SHELLS, ids=lambda s: pathlib.PureWindowsPath(s[0]).stem)
+def test_start_passes_everything_on(bundle, shell):
+    bundle.part("guard", "say(additionalContext=event['prompt'])", "UserPromptSubmit")
+    event = {"hook_event_name": "UserPromptSubmit", "session_id": "s", "cwd": str(bundle.project), "prompt": "Zürich costs 3 € 你好"}
+    done = start(shell, bundle, json.dumps(event, ensure_ascii=False))
+    assert (done.returncode, done.stderr) == (0, b"")
+    assert json.loads(done.stdout)["hookSpecificOutput"]["additionalContext"] == event["prompt"]
+
+
+@pytest.mark.parametrize("shell", SHELLS, ids=lambda s: pathlib.PureWindowsPath(s[0]).stem)
+def test_start_keeps_a_refusal(bundle, shell):
+    bundle.part("guard", "print('no', file=sys.stderr); sys.exit(2)")
+    done = start(shell, bundle, json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Read", "cwd": str(bundle.project)}))
+    assert done.returncode == 2 and b"no" in done.stderr
+
+
+@pytest.mark.parametrize("shell", SHELLS, ids=lambda s: pathlib.PureWindowsPath(s[0]).stem)
+def test_start_says_that_python_is_missing(bundle, shell):
+    done = start(shell, bundle, "{}", PATH=str(bundle.project))
+    assert done.returncode == 1 and b"needs Python 3.10" in done.stderr

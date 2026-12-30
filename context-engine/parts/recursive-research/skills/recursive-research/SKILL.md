@@ -9,7 +9,7 @@ The command does the work. It walks the folder in a fixed order, starts one fres
 
     python3 "${CLAUDE_SKILL_DIR}/../../scripts/research.py" FOLDER
 
-It needs Python 3.9 or later and a signed-in `claude` command. There is nothing to install.
+On Windows, use `python` or `py -3` if `python3` does not work. It needs Python 3.9 or later and a signed-in `claude` command. There is nothing to install.
 
 ## Document a folder
 

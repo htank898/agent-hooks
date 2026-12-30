@@ -13,9 +13,9 @@ import pytest
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 FAKE = '''#!%s
-import json, os, re, sys
+import json, os, re, sys, time
 prompt = sys.stdin.read()
-open(os.environ["FAKE_LOG"], "a").write(re.search("FOLDER: (.+)", prompt)[1] + "\\n")
+open(os.path.join(os.environ["FAKE_LOG"], f"{time.time_ns()}-{os.getpid()}"), "w", encoding="utf-8").write(re.search("FOLDER: (.+)", prompt)[1])
 files = prompt.split("FILES", 1)[1].split("\\n\\nOTHER FILES")[0].split("\\n\\nFOLDERS BENEATH")[0]
 paths = prompt.split("PATHS\\n\\n")[-1].split("\\n\\n")[0].splitlines()
 answer = {"files": [{"name": n, "description": "About " + n} for n in re.findall(r"^=== (.+)$", files, re.M)]}
@@ -33,6 +33,7 @@ class Project:
         subprocess.run([sys.executable, REPO / "tools/build_template.py", self.root], check=True)
         subprocess.run(["git", "init", "-q", self.root], check=True)
         (tmp / "bin").mkdir()
+        self.log.mkdir()
         self.stand_in(tmp / "bin")
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE")}
         self.env.update(HOME=str(tmp), USERPROFILE=str(tmp), FAKE_LOG=str(self.log), CLAUDE_PROJECT_DIR=str(self.root), TMPDIR=str(tmp),
@@ -76,11 +77,13 @@ class Project:
     def asked(self, expected):
         """Which folders were described, once that many were or 20 seconds have passed."""
         end = time.time() + (20 if expected else 4)
-        while time.time() < end and (not expected or len(self.log.read_text().splitlines()) < expected):
+        while time.time() < end and (not expected or len(list(self.log.iterdir())) < expected):
             time.sleep(0.2)
         time.sleep(1)
-        found = self.log.read_text().splitlines()
-        self.log.write_text("")
+        logs = sorted(self.log.iterdir())
+        found = [p.read_text(encoding="utf-8") for p in logs]
+        for path in logs:
+            path.unlink()
         return found
 
 
@@ -102,7 +105,6 @@ def test_skills_wait_for_approval(project):
 def test_everything_stays_current(project):
     project.write("docs/prices.txt", "Flour costs 3 dollars")
     project.write("plans/2027/goals.txt", "Open a second shop")
-    project.log.write_text("")
     project.run("SessionStart", "startup", source="startup")
     assert "Memories:" in project.run("UserPromptSubmit", prompt="hi")["hookSpecificOutput"]["additionalContext"]
     project.run("Stop")

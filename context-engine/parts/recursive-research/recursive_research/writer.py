@@ -1,8 +1,10 @@
 """Ask headless Claude for the words of one README, and check the answer before it is used."""
 import json
 import os
+import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 from . import auto
 
@@ -44,6 +46,15 @@ FOLDER = _object(one_line=TEXT, summary=TEXT, files=_list(name=TEXT, description
                  where=_list(need=TEXT, path=TEXT))
 
 
+def _claude():
+    """The command, or on Windows the program behind it, as Python can't start the .cmd file that npm makes."""
+    found = shutil.which("claude")
+    if found and found.lower().endswith(".cmd"):
+        program = Path(found).parent / "node_modules/@anthropic-ai/claude-code/bin/claude.exe"
+        return str(program) if program.is_file() else "claude"
+    return "claude"
+
+
 class WriterError(Exception):
     """Claude could not be reached or gave no usable answer, so the run has to stop."""
 
@@ -56,7 +67,7 @@ class Claude:
 
     def __call__(self, prompt, schema):
         # No tools and no settings: a file with hostile instructions in it has nothing to act with.
-        command = ["claude", "-p", "--model", self.model, "--safe-mode", "--tools", "", "--no-session-persistence",
+        command = [_claude(), "-p", "--model", self.model, "--safe-mode", "--tools", "", "--no-session-persistence",
                    "--system-prompt", SYSTEM, "--output-format", "json", "--json-schema", json.dumps(schema)]
         env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"} | {auto.OWN_SESSION: "1"}
         with tempfile.TemporaryDirectory() as empty:
