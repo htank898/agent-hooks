@@ -37,9 +37,9 @@ Claude Code starts the hooks of an event all at once. These parts build on each 
 | When | guard | dot-context | recursive-research | agent-memory |
 | --- | --- | --- | --- | --- |
 | A session starts | updates the record of changes | updates the copies | describes what changed, in the background | |
-| You send a message | says what changed | | | lists the notes, or reminds of them |
+| You send a message | tells you and Claude what changed since the last turn | | | lists the notes, or reminds of them |
 | Claude uses a skill or a file | blocks what you have not approved | sends it to the copy of a document | | |
-| Claude finishes | updates the record | updates the copies | describes what changed, in the background | now and then asks if something should be noted |
+| Claude finishes | tells you what changed during the turn | updates the copies | describes what changed, in the background | now and then asks if something should be noted |
 
 - If guard refuses something, that is final, whatever the other parts say.
 - If guard crashes, the action is blocked. If another part crashes, you are told and the rest goes on.

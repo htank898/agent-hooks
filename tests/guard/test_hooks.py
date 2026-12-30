@@ -1,5 +1,6 @@
 """python -m pytest tests/guard"""
 import hashlib
+import io
 import json
 import os
 import pathlib
@@ -296,6 +297,15 @@ def prompt(space):
     return json.loads(out)["systemMessage"] if out else None
 
 
+def stop(space, **more):
+    """What is said at the end of a turn. Anything but a message could make Claude go on, or keep other hooks from running."""
+    done = space.hook("Stop", **more)
+    assert done.returncode == 0
+    answer = json.loads(done.stdout or "{}")
+    assert set(answer) <= {"systemMessage"}
+    return answer.get("systemMessage")
+
+
 def kept(space):
     return json.loads(next((space.data / "projects").glob("*.json")).read_text())
 
@@ -316,7 +326,7 @@ def test_the_record_and_what_you_are_told(space):
 
     a.write_text("by claude")
     space.hook("Stop")
-    assert prompt(space) is None
+    assert prompt(space) is None  # told at the end of the turn already
 
     b.write_text("2")
     c.unlink()
@@ -384,7 +394,8 @@ def test_a_slow_first_look_is_continued_next_time(space, monkeypatch):
         (space.project / f"{n}").write_text("1")
     clock = iter(range(0, 1000, 8))
     monkeypatch.setattr(record.time, "monotonic", lambda: next(clock))
-    assert record.update(space.project) is None
+    with pytest.raises(record.Unfinished):
+        record.update(space.project)
     assert kept(space)["files"] == {} and len(kept(space)["waiting"]) == 2
     monkeypatch.undo()
     prompt(space)
@@ -395,3 +406,116 @@ def test_home_folder_is_not_recorded(space, monkeypatch):
     monkeypatch.setenv("HOME", str(space.project))
     (space.project / "a").write_text("1")
     assert prompt(space) is None and not (space.data / "projects").exists()
+
+
+# ---- what is told at the end of a turn
+
+def test_what_changed_during_the_turn_is_told_at_its_end(space):
+    (space.project / ".claude").mkdir()
+    (space.project / ".claude/guard.json").write_text('{"files": ["b.txt"]}')
+    for name in ("a.txt", "b.txt", "c.txt"):
+        (space.project / name).write_text("1")
+    prompt(space)
+    assert stop(space) is None
+    prompt(space)
+    subprocess.run("echo 2 > b.txt; rm c.txt; mkdir d; echo 1 > d/new.txt", shell=True, cwd=space.project, check=True)
+    assert stop(space) == ("guard: 3 file(s) in this project changed during this turn.\n"
+                           "- changed: b.txt (needs approval)\n- removed: c.txt\n- added: d/new.txt")
+    assert prompt(space) is None
+
+
+def test_a_second_stop_tells_only_what_is_new(space):
+    prompt(space)
+    (space.project / "a.txt").write_text("1")
+    assert "added: a.txt" in stop(space)
+    assert stop(space, stop_hook_active=True) is None
+    (space.project / "b.txt").write_text("1")
+    told = stop(space, stop_hook_active=True)
+    assert "added: b.txt" in told and "a.txt" not in told
+
+
+def test_between_turns_is_told_once_at_the_next_message(space):
+    prompt(space)
+    (space.project / "a.txt").write_text("1")
+    stop(space)
+    (space.project / "b.txt").write_text("1")
+    told = prompt(space)
+    assert "since Claude last finished" in told and "b.txt" in told and "a.txt" not in told
+    assert stop(space) is None and prompt(space) is None
+
+
+def test_many_files_are_cut_short(space):
+    prompt(space)
+    for n in range(13):
+        (space.project / f"{n:02}.txt").write_text("1")
+    told = stop(space)
+    assert "13 file(s)" in told and told.count("added: ") == 10 and told.endswith("- and 3 more")
+
+
+def test_report_off_is_quiet_at_the_end_too(space):
+    (space.home / "guard.json").write_text('{"report": false}')
+    prompt(space)
+    (space.project / "a.txt").write_text("1")
+    assert stop(space) is None
+
+
+@pytest.mark.parametrize("fires", [True, False])  # older versions of Claude Code have no Interrupt
+def test_an_interrupted_turn_is_told_at_the_next_message(space, fires):
+    prompt(space)
+    (space.project / "a.txt").write_text("1")
+    if fires:
+        assert space.hook("Interrupt", source="user").stdout == ""
+        assert "a.txt" in kept(space)["files"]
+    assert "added: a.txt" in prompt(space)
+    assert stop(space) is None
+
+
+@pytest.fixture
+def clock(space, monkeypatch, capsys):
+    """Runs guard in here, so that a check can be made to take too long."""
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(space.home))
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(space.project))
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import guard
+    import record
+
+    def run(kind, slow):
+        ticks = iter(range(0, 1000, 15)) if slow else iter(lambda: 0, 1)
+        monkeypatch.setattr(record.time, "monotonic", lambda: next(ticks))
+        monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"hook_event_name": kind, "cwd": str(space.project)})))
+        guard.main()
+        out = capsys.readouterr().out
+        return json.loads(out)["systemMessage"] if out else None
+    return run
+
+
+@pytest.mark.parametrize("then", ["Stop", "UserPromptSubmit"])
+def test_a_check_that_takes_too_long_says_so_and_loses_nothing(space, clock, then):
+    for name in "abc":
+        (space.project / name).write_text("1")
+    clock("UserPromptSubmit", slow=False)
+    for name in "abc":
+        (space.project / name).write_text("2")
+    assert "incomplete" in clock("Stop", slow=True)
+    told = clock(then, slow=False)
+    assert "3 file(s)" in told and "since the last complete check" in told
+    (space.project / "a").write_text("3")
+    assert "during this turn" in clock("Stop", slow=False)
+
+
+def test_slow_checks_get_there_in_the_end(space, clock):
+    """Each check goes on where the last one stopped, also when the files were known before."""
+    import record
+    for name in "abc":
+        (space.project / name).write_text("1")
+    clock("UserPromptSubmit", slow=False)
+    for name in "abc":
+        (space.project / name).write_text("2")
+    clock("Stop", slow=True)
+    read = []
+    digest, record.skills.digest = record.skills.digest, lambda path: read.append(path) or digest(path)
+    try:
+        clock("Stop", slow=False)
+    finally:
+        record.skills.digest = digest
+    assert len(read) == 2

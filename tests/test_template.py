@@ -100,10 +100,13 @@ def test_everything_stays_current(project):
     assert sorted(project.asked(4)) == ["2027", "My project", "docs", "plans"]
     assert (project.root / ".context/recursive-research/docs/README.md").is_file()
 
-    project.write("plans/2027/goals.txt", "Open a third shop")
-    project.run("Stop")
-    assert project.asked(3)[0] == "2027"  # then its parents, and not docs
-    project.run("Stop")
+    project.run("UserPromptSubmit", prompt="change the goals")
+    subprocess.run("printf 'Open a third shop' > plans/2027/goals.txt", shell=True, cwd=project.root, check=True)
+    ended = project.run("Stop")
+    assert ended == {"systemMessage": "guard: 1 file(s) in this project changed during this turn.\n- changed: plans/2027/goals.txt"}
+    assert project.asked(3)[0] == "2027"  # recursive-research still ran: then its parents, and not docs
+    told = project.run("Stop").get("systemMessage", "")  # recursive-research may have written its READMEs by now
+    assert "goals.txt" not in told and ".context" not in told
     assert project.asked(0) == []
 
     project.write("docs/prices.txt", "Flour costs 4 dollars")
