@@ -1,5 +1,0 @@
-# Accepted web sources, one per line.
-# An address ending in / accepts every page below it. Any other address accepts that one page.
-# The two lines below are examples. Replace them with your own.
-https://doc.rust-lang.org/
-https://raw.githubusercontent.com/rust-lang/book/

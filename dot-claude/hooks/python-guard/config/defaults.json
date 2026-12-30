@@ -1,7 +1,0 @@
-{
-  "allow": {},
-  "allow_packages": [],
-  "allow_indexes": ["https://pypi.org/simple"],
-  "min_package_age_days": 30,
-  "exclude": [".venv/*", "venv/*", "node_modules/*", "site-packages/*"]
-}
