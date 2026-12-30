@@ -38,11 +38,12 @@ With the plugin installed, hooks do this in Claude Code. They act only in folder
 | When | What happens |
 | --- | --- |
 | A session starts in the folder | `--sync` runs, and Claude is told to read `.context` first |
-| Claude opens a Word, Excel, PowerPoint or PDF file | It is sent to the copy, which is updated first if the file changed. Asking for named pages of a PDF still works |
-| Claude opens a copy | It is updated first if the original changed |
+| Claude tries to read a PDF | It is sent to the copy, which is updated first if the file changed. Asking for named pages still works |
+| Claude tries to read a Word, Excel or PowerPoint file | Claude Code refuses these itself, before a hook can step in. Right after, a hook updates the copy and tells Claude to read that instead |
+| Claude reads a copy | It is updated first if the original changed. No permission is asked if the session is in the same folder tree and the file is one this tool wrote |
 | Claude edits a copy | Blocked, and pointed to the original |
 
-Shell commands are not checked, so a script can still open an original or change a copy.
+Shell commands are not checked, so a script can still open an original or change a copy. Searching a context folder kept outside the project follows the usual permission rules.
 
 **SharePoint, OneDrive and other synced folders.** OneDrive does not document any rule that skips names starting with a dot, and only an administrator can exclude a folder by name, with a [Windows policy](https://learn.microsoft.com/en-us/sharepoint/use-group-policy). So in a folder synced by OneDrive, SharePoint, iCloud Drive, Dropbox or Google Drive, the context folder is always used and is kept outside, in `~/.recursive-research`, where nothing uploads it. To share it with everyone who has the library, start with `--share-context`, which puts `.context` inside.
 
