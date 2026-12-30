@@ -1,0 +1,19 @@
+{
+  "title": "ACE (Atlas, Calendar, Efforts)",
+  "source": "https://blog.linkingyourthinking.com/notes/ace-folder-framework",
+  "files": [],
+  "folders": {
+    "Atlas": { "about": "knowledge and ideas: maps, notes, sources, people" },
+    "Calendar": { "about": "anything tied to a date: daily notes, logs, meetings, reviews" },
+    "Efforts": {
+      "about": "things being worked on, sorted by how active they are",
+      "files": [],
+      "folders": {
+        "On": { "about": "the most active efforts right now" },
+        "Ongoing": { "about": "broader efforts with no end date" },
+        "Simmering": { "about": "back of mind, may heat up later" },
+        "Sleeping": { "about": "done, paused or in cold storage" }
+      }
+    }
+  }
+}

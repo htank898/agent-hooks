@@ -1,6 +1,6 @@
 {
   "name": "recursive-research",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Makes any folder readable by agents: Markdown copies of documents and a README at every level, written from the bottom up",
   "author": {
     "name": "Harrison"
