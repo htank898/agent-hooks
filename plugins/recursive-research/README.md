@@ -24,8 +24,7 @@ You need [uv](https://docs.astral.sh/uv/) and a signed-in [Claude Code](https://
 
 Or install the plugin, which holds the same command, two skills that tell Claude when and how to use it (`recursive-research`, and `open-knowledge` for making and reading Open Knowledge Format), and the hooks described below:
 
-    /plugin marketplace add htank898/context-engineering-tools
-    /plugin install recursive-research@context-engineering-tools
+    claude plugin install recursive-research --marketplace htank898/context-engineering-tools
 
 The skill and the hooks run with exactly the packages that `uv.lock` names, and stop if a download does not match its checksum. They need Python 3.10 or later on the computer, because they do not download Python either.
 

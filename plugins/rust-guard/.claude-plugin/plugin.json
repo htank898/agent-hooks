@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "Hooks that enforce secure, readable Rust deterministically, with no model in the loop",
   "license": "MIT",
+  "homepage": "https://github.com/htank898/context-engineering-tools/tree/main/plugins/rust-guard",
+  "repository": "https://github.com/htank898/context-engineering-tools",
   "author": {
     "name": "Harrison"
   },
