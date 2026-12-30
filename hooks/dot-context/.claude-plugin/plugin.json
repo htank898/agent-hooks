@@ -1,18 +1,19 @@
 {
-  "name": "recursive-research",
-  "version": "0.3.2",
-  "description": "Makes any folder readable by agents: Markdown copies of documents and a README at every level, written from the bottom up",
+  "name": "dot-context",
+  "version": "0.1.0",
+  "description": "Keeps a Markdown copy of every document in a .context folder, current and structured correctly, for agents to read",
+  "license": "MIT",
+  "homepage": "https://github.com/htank898/context-engineering-tools/tree/main/hooks/dot-context",
+  "repository": "https://github.com/htank898/context-engineering-tools",
   "author": {
     "name": "Harrison"
   },
-  "license": "MIT",
-  "homepage": "https://github.com/htank898/context-engineering-tools/tree/main/hooks/recursive-research",
-  "repository": "https://github.com/htank898/context-engineering-tools",
   "keywords": [
-    "documentation",
-    "readme",
     "markdown",
-    "headless"
+    "documents",
+    "context",
+    "okf",
+    "hooks"
   ],
   "network": {
     "hosts": [
@@ -28,7 +29,7 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/context_hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.py"
             ],
             "timeout": 120
           }
@@ -43,7 +44,7 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/context_hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.py"
             ],
             "timeout": 120
           }
@@ -57,7 +58,21 @@
             "type": "command",
             "command": "python3",
             "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/context_hook.py"
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.py"
+            ],
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/hook.py"
             ],
             "timeout": 120
           }

@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Keep a context folder current, and have agents read it instead of the original documents. Calls no model.
+"""Keep a context folder current and structured correctly, and have agents read it instead of the originals. Calls no model.
 
-It acts only in folders that recursive-research has been run on, on this computer, with a context folder."""
+It acts only in folders that dot-context has been run on, on this computer."""
 import json
 import os
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -12,7 +11,7 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PLUGIN))
 
-from recursive_research import convert, files, layout, okf, readme, tree
+from dot_context import convert, files, layout, okf, tree
 
 SYNC_SECONDS = 100
 MAX_NAMED = 20
@@ -25,6 +24,8 @@ def main():
         return start(cwd)
     if event["hook_event_name"] == "PostToolBatch":
         return after(cwd, event["tool_calls"])
+    if event["hook_event_name"] == "Stop":
+        return stop(cwd, event.get("stop_hook_active"))
     given = event["tool_input"]
     path, where = locate(cwd, given.get("file_path") or given.get("notebook_path"))
     if not where:
@@ -33,7 +34,7 @@ def main():
     tool = event["tool_name"]
     if tool in ("Write", "Edit", "NotebookEdit"):
         if inside and not is_note(where, path):
-            return deny(f"{where.out} is written by recursive-research, and changes there are lost. "
+            return deny(f"{where.out} is written by dot-context, and changes there are lost. "
                         f"Change the original in {where.root} instead. The copy follows by itself.")
         return None
     return read_copy(cwd, where, path) if inside else read_original(where, path, given)
@@ -50,22 +51,22 @@ def locate(cwd, named):
 
 def is_note(where, path):
     """An agent's own note, unless the documents have a folder of that name too and this is a copy from it."""
-    if where.out / layout.MEMORY_DIR not in path.parents:
-        return False
-    return not path.is_file() or not (convert.is_copy(path) or readme.is_ours(files.read(path)))
+    return where.out / layout.MEMORY_DIR in path.parents and not (path.is_file() and tree.is_ours(path))
 
 
 def start(cwd):
     where = layout.covering(cwd.resolve())
     if not where or not layout.is_known(where):
         return None
-    done, why = attempt(where, "--sync", timeout=SYNC_SECONDS)
+    done, why = attempt(where, timeout=SYNC_SECONDS)
     answer, note = {}, "Every document that can be read was converted and brought up to date just now."
     if not done:
         note = (f"The conversion failed just now ({why}), so new files can be missing. Tell the user before you rely on "
                 "it. Each document is still checked when you read its copy.")
-        answer["systemMessage"] = f"recursive-research could not convert the documents in {where.root}: {why}"
-    note += problems(where)
+        answer["systemMessage"] = f"dot-context could not convert the documents in {where.root}: {why}"
+    found = strays(where)
+    accept(where, found)
+    note += problems(where, found)
     return {**answer, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": (
         f"The documents in {where.root} have Markdown copies in {where.out}, in the same layout. {note} "
         f"Start at {where.start}, and read and search in {where.out} by its full path, because a plain "
@@ -73,23 +74,54 @@ def start(cwd):
         "Make changes in the originals, never in the copies.")}}
 
 
-def problems(where):
-    """What is not converted, and what in the context folder is not in Open Knowledge Format."""
+def problems(where, found):
+    """What is not converted, and what is in the context folder that does not belong there."""
     state = where.state / "cache.json"
-    notes = json.loads(files.read(state)).get("unreadable", {}) if state.is_file() else {}
+    notes = json.loads(files.read(state))["unreadable"] if state.is_file() else {}
     unread = [name for name, note in notes.items() if note != tree.CLOUD_NOTE]
-    loose = [str(p.relative_to(where.out)) for p in sorted(where.out.rglob("*.md"))
-             if where.out / layout.MEMORY_DIR not in p.parents and not okf.is_valid(p)]
     text = f" These could not be converted, so open the originals if you need them: {named(unread)}." if unread else ""
-    if loose:
-        text += (f" These files in {where.out} are not in Open Knowledge Format, and were not written by this tool: "
-                 f"{named(loose)}. Do not rely on them, and tell the user.")
+    if found:
+        text += (f" These files in {where.out} were not written by this tool: {named(found)}. Do not rely on them, and "
+                 "tell the user.")
     return text
 
 
 def named(names):
     more = f" and {len(names) - MAX_NAMED} more" if len(names) > MAX_NAMED else ""
     return ", ".join(names[:MAX_NAMED]) + more
+
+
+def stop(cwd, again):
+    """Put the context folder in order: shell commands can change it, or its originals, without any other hook seeing it."""
+    where = layout.covering(cwd.resolve())
+    if not where or not layout.is_known(where) or not where.root.is_dir():
+        return None
+    run(where, timeout=SYNC_SECONDS)
+    known = where.state / "strays.json"
+    old = json.loads(files.read(known)) if known.is_file() else []
+    found = strays(where)
+    new = [name for name in found if name not in old]
+    if not new:
+        return None
+    listed = "\n".join(f"- {name}" for name in new)
+    if again:
+        accept(where, found)  # asked once already, so leave it to the person
+        return {"systemMessage": f"dot-context: these files do not belong in {where.out}:\n{listed}"}
+    return {"decision": "block", "reason": (
+        f"These files do not belong in {where.out}, which holds only an index.md per folder and the Markdown copy of "
+        f"each document in {where.root}:\n{listed}\nIf you made them in this session, move them to where they belong in "
+        f"{where.root}, and their copies follow by themselves. If you did not, leave them and tell the user.")}
+
+
+def strays(where):
+    if not where.root.is_dir():
+        return []
+    return [str(p.relative_to(where.out)) for p in tree.strays(where, tree.scan(where))]
+
+
+def accept(where, found):
+    """Only files that turn up later are held against the session."""
+    files.write(where.state / "strays.json", json.dumps(found))
 
 
 def after(cwd, calls):
@@ -132,7 +164,7 @@ def read_copy(cwd, where, path):
     if not path.is_file():
         return None
     if path.name == "index.md":
-        ours = readme.is_ours(files.read(path))
+        ours = okf.is_ours(files.read(path))
     else:
         ours = convert.is_copy(path)
     if not ours:
@@ -144,7 +176,7 @@ def read_copy(cwd, where, path):
             return deny(f"The original of {path.name} is gone, so this copy is out of date.")
         if not refresh(where, file):
             return deny(f"{file.path} has changed, and its copy could not be brought up to date. "
-                        "Read the original, or run recursive-research to see why.")
+                        "Read the original, or run dot-context to see why.")
     project = Path(os.environ.get("CLAUDE_PROJECT_DIR") or cwd).resolve()
     same = project == where.root or where.root in project.parents or project in where.root.parents
     return allow() if same else None
@@ -169,13 +201,8 @@ def run(where, *args, timeout):
 
 def attempt(where, *args, timeout):
     """Whether the command worked, and if not, why."""
-    uv = shutil.which("uv") or next(
-        (str(p) for p in (Path.home() / ".local/bin/uv", Path("/opt/homebrew/bin/uv")) if p.exists()), None)
-    if not uv:
-        return False, "uv is not installed"
     try:
-        done = subprocess.run([uv, "run", "--locked", "--isolated", "--no-dev", "--no-editable", "--no-python-downloads",
-                               "--project", str(PLUGIN), "recursive-research", str(where.root), *args],
+        done = subprocess.run([sys.executable, "-B", str(PLUGIN / "scripts/context.py"), str(where.root), *args],
                               capture_output=True, text=True, errors="replace", timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
         return False, f"it took longer than {timeout} seconds"
@@ -186,7 +213,7 @@ def attempt(where, *args, timeout):
 
 def allow():
     return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow",
-                                   "permissionDecisionReason": "Markdown copy made by recursive-research"}}
+                                   "permissionDecisionReason": "Markdown copy made by dot-context"}}
 
 
 def deny(reason):

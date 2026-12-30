@@ -149,7 +149,7 @@ def test_agent_memory(project):
     assert set(project.run("UserPromptSubmit", prompt="hi")) == {(0, "")}
 
 
-def test_recursive_research_starts(project):
-    done = subprocess.run([sys.executable, "-B", project.claude / "hooks/recursive-research/scripts/context_hook.py"], env=project.env, capture_output=True, text=True,
+def test_dot_context_starts(project):
+    done = subprocess.run([sys.executable, "-B", project.claude / "hooks/dot-context/scripts/hook.py"], env=project.env, capture_output=True, text=True,
                           input=json.dumps({"hook_event_name": "PreToolUse", "tool_name": "Read", "cwd": str(project.root), "tool_input": {"file_path": "a.md"}}))
     assert (done.returncode, done.stdout, done.stderr) == (0, "", "")

@@ -1,5 +1,6 @@
-"""Copy the contents of Office files and PDFs into Markdown files beside them. No model is used."""
+"""Copy the contents of Office files, PDFs and text files into Markdown. No model is used."""
 import datetime
+import os
 import re
 import shutil
 import subprocess
@@ -7,18 +8,20 @@ import tempfile
 import threading
 import zipfile
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 from . import files
 
-VERSION = 1  # raise it to make every copy again
+VERSION = 2  # raise it to make every copy again
 OFFICE = {".docx", ".pptx", ".xlsx", ".xlsm", ".pdf", ".msg", ".epub"}
 LEGACY = {".doc": "docx", ".docm": "docx", ".rtf": "docx", ".odt": "docx", ".ppt": "pptx", ".pptm": "pptx",
           ".odp": "pptx", ".xls": "xlsx", ".ods": "xlsx"}
 SUFFIXES = OFFICE | set(LEGACY)
-# Already text. Copied only into a context folder, so that it holds every document.
+# Already text. Copied too, so that the context folder holds every document.
 TEXT = {".md", ".markdown", ".txt", ".text", ".rst", ".csv", ".tsv", ".html", ".htm"}
-# In a context folder, frontmatter comes before this line.
-MARK = re.compile(r"(?P<front>---\n(?:(?!---\n).*\n)*?---\n)?<!-- recursive-research copy v=(\d+) source=(\w+) body=(\w+) -->\n")
+# The line after the frontmatter. Copies from before this was its own tool start with the older name.
+MARK = re.compile(r"(?P<front>---\n(?:(?!---\n).*\n)*?---\n)?<!-- (?:dot-context|recursive-research) copy v=(\d+) source=(\w+) body=(\w+) -->\n")
+WORKBOOKS = (".xlsx", ".xlsm", ".xls", ".ods")
 HEAD_BYTES = 8192
 MAX_FORMULAS = 200
 _soffice_lock = threading.Lock()
@@ -54,6 +57,29 @@ def split(text):
     return front, text[len(front):]
 
 
+def opening(copy, length=150):
+    """How the document starts, or which sheets a workbook has: a description that no model had to write."""
+    text = body(copy)
+    if copy.name.lower().removesuffix(".md").endswith(WORKBOOKS):
+        sheets = re.findall(r"^## (?:Sheet|Chart sheet): (.+)$", text, re.MULTILINE)
+        return _shorten(f"Sheets: {', '.join(sheets)}", length)
+    words = []
+    text = re.sub(r"\A````yaml\n.*?\n````\n", "", text, flags=re.DOTALL)
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith((">", "```", "<!--", "|")) or not _letters(line):
+            continue
+        line = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", line)
+        words.append(re.sub(r"^#+ |^[-*] |\*\*|<[^>]+>", "", line).strip())
+        if sum(map(len, words)) > length:
+            break
+    return _shorten(f'Starts: "{" / ".join(words)}"', length) if words else "No text outside tables."
+
+
+def _shorten(text, length):
+    return text if len(text) <= length else text[:length].rsplit(" ", 1)[0] + " ..."
+
+
 def body(copy):
     """The document's own contents, without the lines that say it is a copy."""
     text = files.read(copy)
@@ -61,22 +87,37 @@ def body(copy):
     return text.split("\n\n", 1)[-1] if text.startswith("> Readable copy of ") else text
 
 
-def write_copy(source, copy, source_digest, overwrite=False):
-    if copy.is_symlink() or (not overwrite and copy.exists() and is_edited(copy)):
-        raise ConvertError(f"has a hand-edited copy, {copy.name}, which was left alone")
+def write_copy(source, copy, source_digest):
+    if copy.is_symlink():
+        raise ConvertError(f"has a link where its copy belongs, {copy.name}, which was left alone")
     try:
         content = to_markdown(source)
     except ConvertError:
         raise
     except Exception as e:  # each format's library raises its own errors on damaged or locked files
         raise ConvertError(f"could not be opened ({type(e).__name__})") from e
+    if source.suffix.lower() in (".md", ".markdown"):
+        content = _move_links(content, source.parent, copy.parent)
     text = (f"> Readable copy of `{source.name}`. Change the original, not this copy: "
-            f"recursive-research writes it again.\n\n{content.strip()}\n")
+            f"dot-context writes it again.\n\n{content.strip()}\n")
     text = text.encode("utf-8", "replace").decode("utf-8")
     # The same contents again, so what the frontmatter says about them still holds.
     front = split(files.read(copy))[0] if is_current(copy, source_digest) else ""
     copy.parent.mkdir(parents=True, exist_ok=True)
-    files.write(copy, f"{front}<!-- recursive-research copy v={VERSION} source={source_digest} body={files.digest(text)} -->\n{text}")
+    files.write(copy, f"{front}<!-- dot-context copy v={VERSION} source={source_digest} body={files.digest(text)} -->\n{text}")
+
+
+def _move_links(text, old, new):
+    """Links to files next to the original, made to work from the copy."""
+    def moved(match):
+        path, hash_, part = match[1].partition("#")
+        try:
+            if not path or not (old / unquote(path)).exists():
+                return match[0]
+            return f"]({quote(os.path.relpath(old / unquote(path), new).replace(os.sep, '/'))}{hash_}{part})"
+        except (OSError, ValueError):  # not a path, or on another drive
+            return match[0]
+    return re.sub(r"\]\(([^()\s:]+)\)", moved, text)
 
 
 def to_markdown(path):

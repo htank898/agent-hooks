@@ -1,4 +1,4 @@
-"""Find the folders and files to document, and decide how each file can be read."""
+"""Find the folders and files to copy, decide how each can be read, and what a context folder must hold."""
 from __future__ import annotations
 
 import fnmatch
@@ -7,9 +7,10 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import convert, files, okf, readme
+from . import convert, files, okf
+from .layout import MEMORY_DIR
 
-IGNORE_FILE = ".recursive-researchignore"
+IGNORE_FILES = (".contextignore", ".recursive-researchignore")  # the first one that is there
 SKIP_DIRS = {"node_modules", "__pycache__", "venv", "env", "site-packages", "target", "dist", "build",
              "vendor", "bower_components"}
 SKIP_FILES = {"thumbs.db", "desktop.ini"}
@@ -44,10 +45,9 @@ class Folder:
     path: Path
     rel: str  # "" for the top folder, otherwise "a/b"
     depth: int
-    readme: Path  # where this folder's README goes, or its index.md in a context folder
+    index: Path  # where this folder's index.md goes
     files: list = field(default_factory=list)
     folders: list = field(default_factory=list)
-    own: str = ""  # what a person wrote in this folder's README
     leftovers: list = field(default_factory=list)
 
     @property
@@ -58,12 +58,34 @@ class Folder:
 def scan(layout, download=False):
     """The folder tree, without empty folders. Links are never followed.
 
-    Copies and READMEs from an earlier run whose files are gone are listed as the top folder's leftovers."""
+    Pages that an earlier run wrote for files that are gone are listed as the top folder's leftovers."""
     top = _scan(layout, layout.root, "", 0, _patterns(layout.root), download)
-    if layout.mirror and layout.out.is_dir():
-        expected = {p for f in walk(top) for p in [f.readme, *(x.copy for x in f.files if x.copy)]}
-        top.leftovers = [p for p in sorted(layout.out.rglob("*.md")) if p not in expected and _ours(p)]
+    wanted = expected(top)
+    top.leftovers = [p for p in contents(layout) if p not in wanted and is_ours(p)]
     return top
+
+
+def expected(top):
+    """Everything a context folder may hold: one index.md per folder, and one copy per document."""
+    return {p for f in walk(top) for p in [f.index, *(x.copy for x in f.files if x.copy)]}
+
+
+def strays(layout, top):
+    """What does not belong in the context folder, because it is not written from an original.
+
+    An agent's own notes do, although another plugin keeps them."""
+    allowed = expected(top)
+    return [p for p in contents(layout) if p not in allowed and not is_ours(p)
+            and layout.out / MEMORY_DIR not in p.parents]
+
+
+def contents(layout):
+    """The files and links in the context folder, without this tool's own and what the system puts everywhere."""
+    if not layout.out.is_dir():
+        return []
+    return [p for p in sorted(layout.out.rglob("*")) if (p.is_symlink() or not p.is_dir())
+            and p.name.lower() not in SKIP_FILES
+            and not any(part.startswith(".") for part in p.relative_to(layout.out).parts)]
 
 
 def find(layout, path):
@@ -90,8 +112,8 @@ def siblings(layout, folder):
 
 
 def _patterns(root):
-    ignore = root / IGNORE_FILE
-    if not ignore.is_file():
+    ignore = next((root / name for name in IGNORE_FILES if (root / name).is_file()), None)
+    if not ignore:
         return []
     lines = (line.strip() for line in ignore.read_text(encoding="utf-8").splitlines())
     return [line.rstrip("/") for line in lines if line and not line.startswith("#")]
@@ -106,36 +128,24 @@ def _entries(path, rel, patterns):
 
 def _scan(layout, path, rel, depth, patterns, download, deep=True):
     out = layout.out / rel
-    folder = Folder(path, rel, depth, out / layout.start.name)
-    person, used = None, set(okf.RESERVED)
+    folder = Folder(path, rel, depth, out / "index.md")
+    used = set(okf.RESERVED)
     for entry in _entries(path, rel, patterns):
         child = Path(entry.path)
         if entry.is_dir(follow_symlinks=False):
-            if not deep:
-                continue
-            below = _scan(layout, child, f"{rel}/{entry.name}".lstrip("/"), depth + 1, patterns, download)
-            folder.leftovers += below.leftovers
-            if below.files or below.folders or below.own.strip():
-                folder.folders.append(below)
-            elif not layout.mirror and below.readme.is_file() and _ours(below.readme):
-                folder.leftovers.append(below.readme)
-        elif not entry.is_file(follow_symlinks=False):
-            continue
-        elif entry.name.lower() == "readme.md" and person is None and not layout.mirror:
-            person = folder.readme = child
-            folder.own = readme.own_text(files.read(child))
-        elif not _cloud_only(entry) and convert.is_copy(child):
-            if not layout.mirror and not child.with_suffix("").exists():
-                folder.leftovers.append(child)
-        else:
-            folder.files.append(_file(entry, child, out, used, layout.mirror, download))
+            if deep:
+                below = _scan(layout, child, f"{rel}/{entry.name}".lstrip("/"), depth + 1, patterns, download)
+                if below.files or below.folders:
+                    folder.folders.append(below)
+        elif entry.is_file(follow_symlinks=False) and (_cloud_only(entry) or not convert.is_copy(child)):
+            folder.files.append(_file(entry, child, out, used, download))
     return folder
 
 
-def _file(entry, path, out, used, mirror, download):
+def _file(entry, path, out, used, download):
     suffix = path.suffix.lower()
     cloud = _cloud_only(entry) and not download
-    copied = suffix in convert.SUFFIXES or (mirror and suffix in convert.TEXT)
+    copied = suffix in convert.SUFFIXES or suffix in convert.TEXT
     if any(fnmatch.fnmatch(path.name.lower(), p) for p in SECRET_FILES):
         kind = "secret"
     elif suffix in convert.SUFFIXES:
@@ -149,8 +159,8 @@ def _file(entry, path, out, used, mirror, download):
         note = CLOUD_NOTE
     copy = None
     if copied and not note and (kind == "convert" or entry.stat().st_size <= MAX_TEXT_COPY):
-        name = path.name if mirror and suffix == ".md" else path.name + ".md"
-        while mirror and name.lower() in used:
+        name = path.name if suffix == ".md" else path.name + ".md"
+        while name.lower() in used:
             name += ".md"
         used.add(name.lower())
         copy = out / name
@@ -164,10 +174,10 @@ def _cloud_only(entry):
                 or getattr(info, "st_file_attributes", 0) & 0x441000)  # Windows OFFLINE and RECALL_ON_*
 
 
-def _ours(path):
+def is_ours(path):
     if path.is_symlink():
         return False
-    return convert.is_copy(path) or (path.name.lower() in ("readme.md", "index.md") and readme.is_ours(files.read(path)))
+    return convert.is_copy(path) or (path.name in ("index.md", "README.md") and okf.is_ours(files.read(path)))
 
 
 def _skipped(entry, rel, patterns):
