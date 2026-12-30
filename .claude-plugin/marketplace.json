@@ -31,8 +31,8 @@
       "description": "Hooks that block a skill when its files have changed since you approved it"
     },
     {
-      "name": "context-engine",
-      "source": "./hooks/context-engine",
+      "name": "dot-context",
+      "source": "./hooks/dot-context",
       "description": "Hooks that convert every document in a folder into Open Knowledge Format, and keep it current and structured correctly"
     },
     {

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from . import files
 
-STATE_DIR = ".context-engine"
+STATE_DIR = ".dot-context"
 CONTEXT_DIR = ".context"
 # In the context folder, but kept by other plugins: an agent's own notes (agent-memory), and the READMEs that Claude writes.
 OTHERS = {"memories", "recursive-research"}

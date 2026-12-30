@@ -11,7 +11,8 @@ from urllib.parse import quote
 from . import VERSION, convert, files
 
 SPEC_VERSION = "0.3"
-WRITTEN = "<!-- Written by context-engine, and replaced on the next run. -->"
+WRITTEN = "<!-- Written by dot-context, and replaced on the next run. -->"
+GUIDE = "recursive-research/README.md"  # in the context folder, if the recursive-research plugin wrote it
 MAX_SAME = 20
 MAX_NAMES = 6
 RESERVED = {"index.md", "log.md"}
@@ -51,7 +52,11 @@ def index(folder, source):
     out = []
     if source:
         out += ["# About this folder", "", f"* [{_label(folder.name)}](./) - Markdown copies, for reading only. The "
-                f"originals are in `{source}`, in the same layout. Make changes there.", ""]
+                f"originals are in `{source}`, in the same layout. Make changes there."]
+        guide = folder.index.parent / GUIDE
+        if guide.is_file():
+            out.append(entry("Guide to every folder", guide, "What each folder holds and where to look, written by Claude."))
+        out.append("")
     if folder.files:
         out += ["# Files here", ""]
         # One line for a kind of unreadable file that a folder holds many of, such as photos.
@@ -133,4 +138,4 @@ def _time(stamp=None):
 
 
 def _actor():
-    return f"context-engine/{VERSION}"
+    return f"dot-context/{VERSION}"

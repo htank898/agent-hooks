@@ -1,5 +1,5 @@
 ---
-name: context-engine
+name: dot-context
 description: Convert every document in a folder into Open Knowledge Format, as Markdown in a .context folder, and refresh or check that folder. Use when a folder is full of Word, Excel, PowerPoint, PDF or other files that agents cannot read well, when asked to convert such a folder to Markdown, or for a synced SharePoint or OneDrive library.
 ---
 
@@ -7,11 +7,11 @@ description: Convert every document in a folder into Open Knowledge Format, as M
 
 It holds every document as Markdown in [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format). The command does the work, with ordinary code and no model. Do not convert files or change anything in `.context` yourself.
 
-If a path below still says CLAUDE_PLUGIN_ROOT, this is not installed as a plugin. Use `.claude/hooks/context-engine` in the project instead.
+    python3 "${CLAUDE_SKILL_DIR}/../../scripts/context.py" FOLDER
 
-    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/context.py" FOLDER
+If there is no such file, this is not installed as a plugin. Use `.claude/hooks/dot-context/scripts/context.py` in the project instead.
 
-It needs Python 3.10 or later. The first run downloads the packages that read documents, about 250 MB, into `~/.context-engine`.
+It needs Python 3.10 or later. The first run downloads the packages that read documents, about 250 MB, into `~/.dot-context`.
 
 A hook does this by itself when a session starts in a project with documents. Use the command for another folder, or if there is no `.context` folder yet.
 

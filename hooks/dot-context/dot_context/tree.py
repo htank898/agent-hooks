@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import convert, files, okf
-from .layout import is_others
+from .layout import PAGE_BEFORE, is_others
 
 IGNORE_FILES = (".contextignore", ".recursive-researchignore")  # the first one that is there
 SKIP_DIRS = {"node_modules", "__pycache__", "venv", "env", "site-packages", "target", "dist", "build",
@@ -17,15 +17,17 @@ SKIP_FILES = {"thumbs.db", "desktop.ini"}
 SECRET_FILES = ["*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore", "*.kdbx", "*.ppk", "*.env",
                 "id_rsa*", "id_dsa*", "id_ecdsa*", "id_ed25519*", "credentials*", "secrets*", "secret.*",
                 "client_secret*", "service-account*.json", "service_account*.json", "passwords*"]
-NOTES = {"secret": "Looks like it holds secrets, so it was not read.", "binary": "Not a text file. Not read."}
+NOTES = {"secret": "Looks like it holds secrets, so it was not read.", "binary": "Not a text file. Not read.",
+         "guide": "Written by recursive-research about this folder. Not copied."}
 CLOUD_NOTE = "Only in the cloud, not downloaded to this computer. Not read."
 MAX_TEXT_COPY = 20_000_000
+PAGE_AFTER = "<!-- recursive-research:end -->"
 
 
 @dataclass
 class File:
     path: Path
-    kind: str  # text, convert, secret, binary
+    kind: str  # text, convert, secret, binary, guide
     copy: Path | None = None
     note: str = ""  # why its contents were not read
     cloud: bool = False  # opening it would download it
@@ -164,6 +166,8 @@ def _file(entry, path, out, used, download):
         kind = "text" if copied else "binary"  # looking inside would download it
     else:
         kind = _sniff(path)
+        if kind == "text" and path.name == "README.md" and _is_guide(files.read(path)):
+            kind = "guide"
     note = NOTES.get(kind, "")
     if cloud and kind == "binary":
         note = CLOUD_NOTE
@@ -213,6 +217,12 @@ def _git_ignored(path, names):
     except FileNotFoundError:
         return set()
     return set(run.stdout.decode("utf-8", "surrogateescape").split("\0"))
+
+
+def _is_guide(text):
+    """Whether recursive-research wrote all of it. It keeps its own copy in the context folder."""
+    text = text.strip()
+    return text.startswith(PAGE_BEFORE) and text.find(PAGE_AFTER) == len(text) - len(PAGE_AFTER)
 
 
 def _sniff(path):

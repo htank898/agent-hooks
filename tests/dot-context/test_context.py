@@ -1,6 +1,6 @@
 """The context folder, and the hooks that keep it in order. Runs the real command and the real hook script.
 
-    python -m unittest discover tests/context-engine"""
+    python -m unittest discover tests/dot-context"""
 import contextlib
 import hashlib
 import io
@@ -18,12 +18,12 @@ from urllib.parse import unquote
 
 import sample
 
-PLUGIN = Path(__file__).resolve().parents[2] / "hooks/context-engine"
+PLUGIN = Path(__file__).resolve().parents[2] / "hooks/dot-context"
 sys.path.insert(0, str(PLUGIN))
-from context_engine import VERSION, cli, files, layout, tree
+from dot_context import VERSION, cli, files, layout, tree
 
 HOOK = PLUGIN / "scripts" / "hook.py"
-STATE = ".context-engine"
+STATE = ".dot-context"
 INSTALLED = Path.home() / STATE / "python"  # so that the packages are not installed again for every test
 
 
@@ -266,8 +266,8 @@ class ContextTest(Base):
         self.run_it()
         self.context = layout.existing(self.root).out
         for path in self.context.rglob("*.md"):
-            text = path.read_text().replace("context-engine copy v=2", "recursive-research copy v=1")
-            path.write_text(text.replace("<!-- Written by context-engine", "<!-- recursive-research:start pad=0 -->\n<!--"))
+            text = path.read_text().replace("dot-context copy v=2", "recursive-research copy v=1")
+            path.write_text(text.replace("<!-- Written by dot-context", "<!-- recursive-research:start pad=0 -->\n<!--"))
         shutil.rmtree(self.context / STATE)
         (self.context / ".recursive-research").mkdir()
         if self.context != out:
@@ -299,10 +299,10 @@ class ContextTest(Base):
         """It finds the copies by themselves, so these must not change without changing it too."""
         self.run_it()
         quote = self.root / "suppliers/oven quote.pdf"
-        size, _, digest = json.loads(self.text(".context-engine/cache.json"))["seen"]["suppliers/oven quote.pdf"]
+        size, _, digest = json.loads(self.text(".dot-context/cache.json"))["seen"]["suppliers/oven quote.pdf"]
         self.assertEqual((size, digest), (quote.stat().st_size, hashlib.sha256(quote.read_bytes()).hexdigest()))
         self.assertRegex(self.text("suppliers/oven quote.pdf.md"), re.compile(
-            rf"\A---\n.*?\n---\n<!-- context-engine copy v=\d+ source={digest} body=\w+ -->\n> Readable copy of .*\n\n", re.DOTALL))
+            rf"\A---\n.*?\n---\n<!-- dot-context copy v=\d+ source={digest} body=\w+ -->\n> Readable copy of .*\n\n", re.DOTALL))
 
     def test_version(self):
         self.assertEqual(json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())["version"], VERSION)
@@ -346,6 +346,27 @@ class ContextTest(Base):
         self.assertNotIn("not written by this tool", self.hook("SessionStart")["additionalContext"])
         self.run_it("--clean")
         self.assertEqual(self.context_files(), {"recursive-research/suppliers/README.md"})
+
+    def test_the_first_page_links_to_the_guide_that_recursive_research_wrote(self):
+        self.run_it()
+        self.assertNotIn("recursive-research", (self.context / "index.md").read_text())
+        guide = self.context / "recursive-research/README.md"
+        guide.parent.mkdir()
+        guide.write_text("written by Claude")
+        self.assertIsNone(self.hook("Stop"))
+        self.assertIn("* [Guide to every folder](recursive-research/README.md) - ", (self.context / "index.md").read_text())
+        self.assertEqual(self.run_it("--check"), 0, self.out)
+
+    def test_a_readme_that_recursive_research_wrote_is_listed_and_not_copied(self):
+        block = "<!-- recursive-research:start pad=0 -->\nwritten by Claude\n<!-- recursive-research:end -->\n"
+        (self.root / "suppliers/README.md").write_text(block)
+        (self.root / "shops/README.md").write_text("Our shops.\n\n" + block)
+        self.assertEqual(self.run_it(), 0, self.out)
+        self.assertFalse((self.context / "suppliers/README.md").exists())
+        self.assertIn("* [README.md](../../suppliers/README.md) - Written by recursive-research",
+                      (self.context / "suppliers/index.md").read_text())
+        self.assertIn("Our shops.", (self.context / "shops/README.md").read_text())
+        self.assertEqual(self.run_it("--check"), 0, self.out)
 
     def test_an_agents_memories_are_left_alone(self):
         note = self.context / "memories/likes-tables.md"

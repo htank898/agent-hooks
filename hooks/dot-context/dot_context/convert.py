@@ -20,7 +20,7 @@ SUFFIXES = OFFICE | set(LEGACY)
 # Already text. Copied too, so that the context folder holds every document.
 TEXT = {".md", ".markdown", ".txt", ".text", ".rst", ".csv", ".tsv", ".html", ".htm"}
 # The line after the frontmatter. Copies from before this was its own tool start with the older name.
-MARK = re.compile(r"(?P<front>---\n(?:(?!---\n).*\n)*?---\n)?<!-- (?:context-engine|recursive-research) copy v=(\d+) source=(\w+) body=(\w+) -->\n")
+MARK = re.compile(r"(?P<front>---\n(?:(?!---\n).*\n)*?---\n)?<!-- (?:dot-context|recursive-research) copy v=(\d+) source=(\w+) body=(\w+) -->\n")
 WORKBOOKS = (".xlsx", ".xlsm", ".xls", ".ods")
 HEAD_BYTES = 8192
 MAX_FORMULAS = 200
@@ -99,12 +99,12 @@ def write_copy(source, copy, source_digest):
     if source.suffix.lower() in (".md", ".markdown"):
         content = _move_links(content, source.parent, copy.parent)
     text = (f"> Readable copy of `{source.name}`. Change the original, not this copy: "
-            f"context-engine writes it again.\n\n{content.strip()}\n")
+            f"dot-context writes it again.\n\n{content.strip()}\n")
     text = text.encode("utf-8", "replace").decode("utf-8")
     # The same contents again, so what the frontmatter says about them still holds.
     front = split(files.read(copy))[0] if is_current(copy, source_digest) else ""
     copy.parent.mkdir(parents=True, exist_ok=True)
-    files.write(copy, f"{front}<!-- context-engine copy v={VERSION} source={source_digest} body={files.digest(text)} -->\n{text}")
+    files.write(copy, f"{front}<!-- dot-context copy v={VERSION} source={source_digest} body={files.digest(text)} -->\n{text}")
 
 
 def _move_links(text, old, new):

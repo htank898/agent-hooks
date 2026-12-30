@@ -1,4 +1,4 @@
-# context-engine
+# dot-context
 
 Converts every document in a folder into Google's [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format), so that agents can read what is in Word, Excel, PowerPoint and PDF files. That format is plain Markdown with a few lines at the top that say what a file is and where it came from.
 
@@ -15,7 +15,7 @@ To have a README written for every folder as well, see [recursive-research](http
 
 ## Use it
 
-    claude plugin install context-engine --marketplace htank898/context-engineering-tools
+    claude plugin install dot-context --marketplace htank898/context-engineering-tools
 
 Or [drag this folder into your project](../../README.md#as-plain-hooks) as a plain hook.
 
@@ -23,14 +23,14 @@ That is all. When a session starts in a project that has Word, Excel, PowerPoint
 
 To leave some files out, put names or path patterns in `.contextignore` at the top of the folder, one per line. A line with `*` turns it off for that project. In a git repository, add `.context/` to `.gitignore` unless you want the copies committed.
 
-`/context-engine` does the same for any other folder, or run the command yourself:
+`/dot-context` does the same for any other folder, or run the command yourself:
 
     python3 scripts/context.py ~/Documents/Bakery            # make it, or bring it up to date
     python3 scripts/context.py ~/Documents/Bakery --plan     # what it would cover. Changes nothing
     python3 scripts/context.py ~/Documents/Bakery --check    # current and structured correctly? Exits with 1 if not
     python3 scripts/context.py ~/Documents/Bakery --clean    # remove everything it wrote
 
-It needs Python 3.10 or later. The first run puts the packages that read documents (about 250 MB) in `~/.context-engine/python`, exactly those that `requirements.txt` names, and stops if a download does not match its checksum.
+It needs Python 3.10 or later. The first run puts the packages that read documents (about 250 MB) in `~/.dot-context/python`, exactly those that `requirements.txt` names, and stops if a download does not match its checksum.
 
 ## What the hooks do
 
@@ -45,7 +45,7 @@ They leave a `.context` folder alone that came with a download or from another t
 | Claude writes or edits in `.context` | Blocked, and pointed to the original |
 | Claude finishes | `.context` is put in order again, whatever a shell command did to it or to the originals. If there is a new file in it that does not belong, Claude is sent back once to move it |
 
-**Structured correctly** means that `.context` holds one copy per document and one `index.md` per folder and nothing else, that each copy matches its original and was not edited, and that the frontmatter is right. Files that this tool did not write are reported, never deleted. Two folders in it belong to other plugins and are left alone: `memories`, for an agent's own notes ([agent-memory](../agent-memory/README.md)), and `recursive-research`, for the READMEs that Claude writes ([recursive-research](https://github.com/htank898/recursive-research)).
+**Structured correctly** means that `.context` holds one copy per document and one `index.md` per folder and nothing else, that each copy matches its original and was not edited, and that the frontmatter is right. Files that this tool did not write are reported, never deleted. Two folders in it belong to other plugins and are left alone: `memories`, for an agent's own notes ([agent-memory](../agent-memory/README.md)), and `recursive-research`, for the READMEs that Claude writes ([recursive-research](https://github.com/htank898/recursive-research)). The top `index.md` links to the first of those READMEs.
 
 A shell command can still open an original. Searching a context folder kept outside the project follows the usual permission rules.
 
@@ -62,7 +62,7 @@ The context folder is a bundle in version 0.3 of the format, so other tools that
         resource: "../../suppliers/oven%20quote.pdf"
         title: "oven quote.pdf"
         last_modified: "2026-11-02T09:30:00Z"
-    generated: { by: "context-engine/0.1.0", at: "2026-12-30T14:21:50Z" }
+    generated: { by: "dot-context/0.1.0", at: "2026-12-30T14:21:50Z" }
     ---
 
 The description is how the document starts, or the names of a workbook's sheets. `generated` is when the contents were last copied. There is never a `verified` entry, because nobody has checked the copy. Keys that you add at the top of the first `index.md`, such as `license`, are kept.
@@ -83,7 +83,7 @@ The description is how the document starts, or the names of a workbook's sheets.
 
 ## SharePoint, OneDrive and other synced folders
 
-OneDrive does not document any rule that skips names starting with a dot, and only an administrator can exclude a folder by name, with a [Windows policy](https://learn.microsoft.com/en-us/sharepoint/use-group-policy). So in a folder synced by OneDrive, SharePoint, iCloud Drive, Dropbox or Google Drive, the context folder is kept outside, in `~/.context-engine`, where nothing uploads it. To share it with everyone who has the library, start with `--share`, which puts `.context` inside.
+OneDrive does not document any rule that skips names starting with a dot, and only an administrator can exclude a folder by name, with a [Windows policy](https://learn.microsoft.com/en-us/sharepoint/use-group-policy). So in a folder synced by OneDrive, SharePoint, iCloud Drive, Dropbox or Google Drive, the context folder is kept outside, in `~/.dot-context`, where nothing uploads it. To share it with everyone who has the library, start with `--share`, which puts `.context` inside.
 
 Files that are only in the cloud are listed, but not read, because reading would download them. `--download` reads them too. Afterwards they can go back to the cloud, and the copies stay valid until the file changes.
 
@@ -95,4 +95,4 @@ Until its version 0.4, that plugin made the `.context` folder. This one carries 
 
     python3 -m venv /tmp/dev && /tmp/dev/bin/pip install --no-deps --require-hashes -r requirements.txt
     /tmp/dev/bin/pip install python-docx pyyaml reportlab
-    /tmp/dev/bin/python -m unittest discover ../../tests/context-engine
+    /tmp/dev/bin/python -m unittest discover ../../tests/dot-context
