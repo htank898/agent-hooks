@@ -1,6 +1,6 @@
 # context-engineering-tools
 
-Claude Code hooks, plugins and skills for context engineering. They stop an agent from inventing citations, writing insecure Python or Rust, using a skill that changed after you approved it, or putting files in the wrong place, and they make folders of documents readable by agents.
+Claude Code hooks, plugins and skills for context engineering. They stop an agent from inventing citations, writing insecure Python or Rust, using a skill that changed after you approved it, or putting files in the wrong place, they make folders of documents readable by agents, and they remind an agent of what it has learned about you.
 
 ## Hooks
 
@@ -14,6 +14,7 @@ The coding and file plugins use linters, patterns, path rules and registry looku
 | [citation-guard](plugins/citation-guard/README.md) | Stopping a research agent from inventing citations: every claim is a direct quote, checked against the source |
 | [file-guard](plugins/file-guard/README.md) | Keeping an agent's files in a folder layout you choose: ACE, PARA, Johnny Decimal, Zettelkasten, data science or your own |
 | [skill-guard](plugins/skill-guard/README.md) | Blocking a skill whose files changed after you approved it |
+| [agent-memory](plugins/agent-memory/README.md) | Keeping an agent reminded of its memories and thoughts about you and the project, stored privately in `.context` |
 
 ## Command line tools
 
@@ -43,5 +44,6 @@ As plugins:
     claude plugin install file-guard --marketplace htank898/context-engineering-tools
     claude plugin install skill-guard --marketplace htank898/context-engineering-tools
     claude plugin install recursive-research --marketplace htank898/context-engineering-tools
+    claude plugin install agent-memory --marketplace htank898/context-engineering-tools
 
 Run these in a terminal. They need Claude Code 2.1.292 or later. If you added this marketplace before and a newer plugin is "not found", run `claude plugin marketplace update context-engineering-tools` first.

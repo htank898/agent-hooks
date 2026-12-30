@@ -230,6 +230,43 @@ class ContextTest(Base):
         self.assertIn("up to date just now", said)
         self.assertIn("suppliers/salt.txt.md", self.context_files())
 
+    def test_session_start_names_what_is_not_converted_or_not_in_the_format(self):
+        self.setup_hooks()
+        self.run_it("--context")
+        said = self.hook("SessionStart")["additionalContext"]
+        self.assertIn("suppliers/broken.docx", said)
+        self.assertNotIn("not in Open Knowledge Format", said)
+        (self.context / "stray.md").write_text("no frontmatter")
+        said = self.hook("SessionStart")["additionalContext"]
+        self.assertIn("not in Open Knowledge Format, and were not written by this tool: stray.md.", said)
+
+    def test_session_start_says_why_the_conversion_failed(self):
+        self.setup_hooks()
+        self.run_it("--context")
+        (self.uvx / "uv").write_text("#!/bin/sh\necho 'Stopped: the disk is full' >&2\nexit 2\n")
+        self.assertIn("failed just now (the disk is full)", self.hook("SessionStart")["additionalContext"])
+
+    def test_an_agents_memories_are_left_alone(self):
+        note = self.context / "memories/likes-tables.md"
+        note.parent.mkdir(parents=True)
+        note.write_text("no frontmatter")
+        self.setup_hooks()
+        self.assertEqual(self.run_it("--context"), 0, self.out)
+        self.assertEqual(self.run_it("--check"), 0, self.out)
+        self.assertNotIn("likes-tables", self.hook("SessionStart")["additionalContext"])
+        self.assertIsNone(self.hook("PreToolUse:Edit", file_path=str(note)))
+        self.assertIsNone(self.hook("PreToolUse:Write", file_path=str(note.with_name("new.md"))))
+        self.run_it("--clean")
+        self.assertEqual(self.context_files(), {"memories/likes-tables.md"})
+
+    def test_copies_from_a_documents_folder_named_memories_cannot_be_edited(self):
+        (self.root / "memories").mkdir()
+        (self.root / "memories/trip.txt").write_text("Lisbon")
+        self.setup_hooks()
+        self.run_it("--context")
+        copy = str(self.context / "memories/trip.txt.md")
+        self.assertEqual(self.hook("PreToolUse:Edit", file_path=copy)["permissionDecision"], "deny")
+
     def test_reading_an_original_leads_to_a_current_copy(self):
         self.setup_hooks()
         self.run_it("--context")

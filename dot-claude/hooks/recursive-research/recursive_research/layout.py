@@ -10,6 +10,7 @@ from . import files
 
 STATE_DIR = ".recursive-research"
 CONTEXT_DIR = ".context"
+MEMORY_DIR = "memories"  # in the context folder, where the agent-memory plugin keeps an agent's own notes
 
 
 class LayoutError(Exception):
@@ -59,7 +60,8 @@ def choose(root, context, share):
         return now
     service = sync_service(root)
     if share or (context and not service):
-        if (root / CONTEXT_DIR).exists() or (root / CONTEXT_DIR).is_symlink():
+        out = root / CONTEXT_DIR
+        if out.is_symlink() or (out.exists() and [p.name for p in out.iterdir()] != [MEMORY_DIR]):
             raise LayoutError(f"there is already a {CONTEXT_DIR} folder here that this tool did not make.")
         return Layout(root, root / CONTEXT_DIR)
     if service:

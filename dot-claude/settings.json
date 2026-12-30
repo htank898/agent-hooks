@@ -195,6 +195,15 @@
             "timeout": 60
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory/scripts/memory_hook.py\"",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "SubagentStop": [
@@ -271,6 +280,28 @@
             "type": "command",
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research/scripts/context_hook.py\"",
             "timeout": 120
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory/scripts/memory_hook.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory/scripts/memory_hook.py\"",
+            "timeout": 10
           }
         ]
       }

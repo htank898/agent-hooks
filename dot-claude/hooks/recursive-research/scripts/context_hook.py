@@ -12,9 +12,10 @@ from pathlib import Path
 PLUGIN = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PLUGIN))
 
-from recursive_research import convert, files, layout, readme, tree
+from recursive_research import convert, files, layout, okf, readme, tree
 
 SYNC_SECONDS = 100
+MAX_NAMED = 20
 
 
 def main():
@@ -31,7 +32,7 @@ def main():
     inside = where.out == path or where.out in path.parents
     tool = event["tool_name"]
     if tool in ("Write", "Edit", "NotebookEdit"):
-        if inside:
+        if inside and not is_note(where, path):
             return deny(f"{where.out} is written by recursive-research, and changes there are lost. "
                         f"Change the original in {where.root} instead. The copy follows by itself.")
         return None
@@ -47,19 +48,48 @@ def locate(cwd, named):
     return path, where if where and layout.is_known(where) else None
 
 
+def is_note(where, path):
+    """An agent's own note, unless the documents have a folder of that name too and this is a copy from it."""
+    if where.out / layout.MEMORY_DIR not in path.parents:
+        return False
+    return not path.is_file() or not (convert.is_copy(path) or readme.is_ours(files.read(path)))
+
+
 def start(cwd):
     where = layout.covering(cwd.resolve())
     if not where or not layout.is_known(where):
         return None
-    done = run(where, "--sync", timeout=SYNC_SECONDS)
-    note = "It was brought up to date just now." if done else (
-        "It could not be fully brought up to date just now, so it may miss new files. "
-        "Each document is still checked when you read its copy.")
-    return {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": (
+    done, why = attempt(where, "--sync", timeout=SYNC_SECONDS)
+    answer, note = {}, "Every document that can be read was converted and brought up to date just now."
+    if not done:
+        note = (f"The conversion failed just now ({why}), so new files can be missing. Tell the user before you rely on "
+                "it. Each document is still checked when you read its copy.")
+        answer["systemMessage"] = f"recursive-research could not convert the documents in {where.root}: {why}"
+    note += problems(where)
+    return {**answer, "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": (
         f"The documents in {where.root} have Markdown copies in {where.out}, in the same layout. {note} "
         f"Start at {where.start}, and read and search in {where.out} by its full path, because a plain "
         "search skips hidden folders. Do not convert Word, Excel, PowerPoint or PDF files yourself to read them. "
         "Make changes in the originals, never in the copies.")}}
+
+
+def problems(where):
+    """What is not converted, and what in the context folder is not in Open Knowledge Format."""
+    state = where.state / "cache.json"
+    notes = json.loads(files.read(state)).get("unreadable", {}) if state.is_file() else {}
+    unread = [name for name, note in notes.items() if note != tree.CLOUD_NOTE]
+    loose = [str(p.relative_to(where.out)) for p in sorted(where.out.rglob("*.md"))
+             if where.out / layout.MEMORY_DIR not in p.parents and not okf.is_valid(p)]
+    text = f" These could not be converted, so open the originals if you need them: {named(unread)}." if unread else ""
+    if loose:
+        text += (f" These files in {where.out} are not in Open Knowledge Format, and were not written by this tool: "
+                 f"{named(loose)}. Do not rely on them, and tell the user.")
+    return text
+
+
+def named(names):
+    more = f" and {len(names) - MAX_NAMED} more" if len(names) > MAX_NAMED else ""
+    return ", ".join(names[:MAX_NAMED]) + more
 
 
 def after(cwd, calls):
@@ -134,16 +164,24 @@ def refresh(where, file):
 
 
 def run(where, *args, timeout):
+    return attempt(where, *args, timeout=timeout)[0]
+
+
+def attempt(where, *args, timeout):
+    """Whether the command worked, and if not, why."""
     uv = shutil.which("uv") or next(
         (str(p) for p in (Path.home() / ".local/bin/uv", Path("/opt/homebrew/bin/uv")) if p.exists()), None)
     if not uv:
-        return False
+        return False, "uv is not installed"
     try:
-        return subprocess.run([uv, "run", "--locked", "--isolated", "--no-dev", "--no-editable", "--no-python-downloads",
+        done = subprocess.run([uv, "run", "--locked", "--isolated", "--no-dev", "--no-editable", "--no-python-downloads",
                                "--project", str(PLUGIN), "recursive-research", str(where.root), *args],
-                              capture_output=True, timeout=timeout, check=False).returncode == 0
+                              capture_output=True, text=True, errors="replace", timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
-        return False
+        return False, f"it took longer than {timeout} seconds"
+    lines = done.stderr.strip().splitlines() or ["no reason given"]
+    stopped = [line for line in lines if line.startswith("Stopped: ")]
+    return done.returncode == 0, (stopped or lines[-1:])[0].removeprefix("Stopped: ")[:300]
 
 
 def allow():
