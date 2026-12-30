@@ -59,16 +59,16 @@ def bundle(tmp_path):
 
 
 def test_parts_run_in_order_and_everything_they_say_arrives(bundle):
-    for name in ("agent-memory", "recursive-research", "dot-context", "guard"):
+    for name in ("agent-memory", "recursive-research", "open-knowledge", "guard"):
         bundle.part(name, f"say(additionalContext='from {name}')", "SessionStart")
     answer = bundle.run("SessionStart")
-    assert bundle.ran == ["guard", "dot-context", "recursive-research", "agent-memory"]
-    assert answer["hookSpecificOutput"] == {"hookEventName": "SessionStart", "additionalContext": "from guard\n\nfrom dot-context\n\nfrom recursive-research\n\nfrom agent-memory"}
+    assert bundle.ran == ["guard", "open-knowledge", "recursive-research", "agent-memory"]
+    assert answer["hookSpecificOutput"] == {"hookEventName": "SessionStart", "additionalContext": "from guard\n\nfrom open-knowledge\n\nfrom recursive-research\n\nfrom agent-memory"}
 
 
 def test_a_refusal_wins_and_ends_it(bundle):
     bundle.part("guard", "say(permissionDecision='deny', permissionDecisionReason='changed')")
-    bundle.part("dot-context", "say(permissionDecision='allow')")
+    bundle.part("open-knowledge", "say(permissionDecision='allow')")
     assert bundle.run(tool_name="Read")["hookSpecificOutput"]["permissionDecisionReason"] == "changed"
     assert bundle.ran == ["guard"]
 
@@ -76,7 +76,7 @@ def test_a_refusal_wins_and_ends_it(bundle):
 @pytest.mark.parametrize("first, second", [("ask", "allow"), ("allow", "ask")])
 def test_a_later_part_cannot_loosen_what_an_earlier_one_asks(bundle, first, second):
     bundle.part("guard", f"say(permissionDecision='{first}', permissionDecisionReason='{first}')")
-    bundle.part("dot-context", f"say(permissionDecision='{second}', permissionDecisionReason='{second}')")
+    bundle.part("open-knowledge", f"say(permissionDecision='{second}', permissionDecisionReason='{second}')")
     special = bundle.run(tool_name="Read")["hookSpecificOutput"]
     assert (special["permissionDecision"], special["permissionDecisionReason"]) == ("ask", "ask")
 
@@ -89,7 +89,7 @@ def test_exit_2_blocks(bundle):
 
 @pytest.mark.parametrize("code", ["raise ValueError('broken')", "print('{not json')", "time.sleep(9)"])
 def test_a_failure_blocks_only_if_the_part_says_so(bundle, code):
-    bundle.part("dot-context", code, timeout=1)
+    bundle.part("open-knowledge", code, timeout=1)
     bundle.run(tool_name="Read")
     assert bundle.code == 0
     bundle.part("guard", code, timeout=1, onFailure="block")
@@ -98,24 +98,24 @@ def test_a_failure_blocks_only_if_the_part_says_so(bundle, code):
 
 
 def test_a_failure_is_shown_and_the_rest_still_runs(bundle):
-    bundle.part("dot-context", "raise ValueError('broken')", "SessionStart")
+    bundle.part("open-knowledge", "raise ValueError('broken')", "SessionStart")
     bundle.part("agent-memory", "say(additionalContext='notes')", "SessionStart")
     answer = bundle.run("SessionStart")
-    assert "dot-context failed" in answer["systemMessage"] and answer["hookSpecificOutput"]["additionalContext"] == "notes"
+    assert "open-knowledge failed" in answer["systemMessage"] and answer["hookSpecificOutput"]["additionalContext"] == "notes"
 
 
 def test_matchers_are_those_of_each_part(bundle):
     bundle.part("guard", "", matcher="Skill|Bash")
-    bundle.part("dot-context", "", matcher="Read|Write")
+    bundle.part("open-knowledge", "", matcher="Read|Write")
     bundle.part("agent-memory", "", matcher="mcp__.*")
     bundle.run(tool_name="Read")
     bundle.run(tool_name="mcp__x__y")
     bundle.run(tool_name="ReadMore")
-    assert bundle.ran == ["dot-context", "agent-memory"]
+    assert bundle.ran == ["open-knowledge", "agent-memory"]
 
 
 def test_sent_back_at_stop_leaves_the_rest_for_the_next_stop(bundle):
-    bundle.part("dot-context", "print(json.dumps({'decision': 'block', 'reason': 'move it'}) if not event.get('stop_hook_active') else '')", "Stop")
+    bundle.part("open-knowledge", "print(json.dumps({'decision': 'block', 'reason': 'move it'}) if not event.get('stop_hook_active') else '')", "Stop")
     bundle.part("agent-memory", "say(additionalContext='anything to note?')", "Stop")
     assert bundle.run("Stop") == {"decision": "block", "reason": "move it"}
     assert "additionalContext" in bundle.run("Stop", stop_hook_active=True)["hookSpecificOutput"]
@@ -136,7 +136,7 @@ def test_summary_instructions_stay_plain_text(bundle):
 
 
 def test_a_long_text_does_not_push_out_another(bundle):
-    bundle.part("dot-context", "say(additionalContext='x' * 20000)", "SessionStart")
+    bundle.part("open-knowledge", "say(additionalContext='x' * 20000)", "SessionStart")
     bundle.part("agent-memory", "say(additionalContext='notes')", "SessionStart")
     text = bundle.run("SessionStart")["hookSpecificOutput"]["additionalContext"]
     assert len(text) < 10_000 and text.endswith("notes")
@@ -159,6 +159,14 @@ def test_a_project_can_turn_off_a_part_but_never_guard(bundle):
     mine.write_text('{"off": ["guard"]}')
     bundle.run("SessionStart")
     assert bundle.ran == ["guard"]
+
+
+def test_settings_with_the_old_name_of_open_knowledge_still_count(bundle):
+    bundle.part("open-knowledge", "say(additionalContext=json.dumps(settings))", "SessionStart")
+    (bundle.home / "context-engine.json").write_text('{"dot-context": {"a": 1}}')
+    assert bundle.run("SessionStart")["hookSpecificOutput"]["additionalContext"] == '{"a": 1}'
+    (bundle.project / ".claude/context-engine.json").write_text('{"off": ["dot-context"]}')
+    assert not bundle.run("SessionStart")
 
 
 @pytest.mark.parametrize("text", ["{", "[]", '{"guard": 1}', '{"off": "guard"}'])

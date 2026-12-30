@@ -12,6 +12,7 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 BUNDLE = REPO / "context-engine"
+GONE = ("dot-context",)  # skills that an older template has
 NOT_NEEDED = shutil.ignore_patterns("__pycache__", "skills", ".claude-plugin", "README.md")
 
 
@@ -21,6 +22,8 @@ def build(target):
         shutil.copytree(REPO / "template", target, dirs_exist_ok=True)
     shutil.rmtree(home, ignore_errors=True)
     home.mkdir(parents=True)
+    for name in GONE:
+        shutil.rmtree(claude / "skills" / name, ignore_errors=True)
     shutil.copy(BUNDLE / "run.py", home)
     for part in sorted((BUNDLE / "parts").iterdir()):
         inside = home / "parts" / part.name

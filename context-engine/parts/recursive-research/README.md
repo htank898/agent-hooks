@@ -48,11 +48,11 @@ If the guard plugin from [context-engineering-tools](https://github.com/htank898
 
 The same guide to each folder is also written to `.context/recursive-research`, in the same layout, so an agent can find its way from there alone. Ordinary code makes these copies, without another Claude session. They leave out what people wrote in their own READMEs. Links lead to the Markdown copy of a document where there is one, and to the original otherwise. The pages follow the [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format), like the rest of `.context`.
 
-In a synced folder, such as one from SharePoint, there is a copy only if dot-context is in use, because that keeps the context folder where nothing uploads it.
+In a synced folder, such as one from SharePoint, there is a copy only if open-knowledge is in use, because that keeps the context folder where nothing uploads it.
 
 ## Word, Excel, PowerPoint and PDF files
 
-This tool reads text. For documents it reads the Markdown copies in a `.context` folder, which a separate plugin makes and keeps current: [dot-context](https://github.com/htank898/context-engineering-tools/tree/main/hooks/dot-context). Run that first, and each README describes the documents and links to both versions. Without a current copy, a document is listed as not read.
+This tool reads text. For documents it reads the Markdown copies in a `.context` folder, which a separate plugin makes and keeps current: [open-knowledge](https://github.com/htank898/context-engineering-tools/tree/main/context-engine/parts/open-knowledge). Run that first, and each README describes the documents and links to both versions. Without a current copy, a document is listed as not read.
 
 ## How it works
 
@@ -86,7 +86,7 @@ To skip more, put names or path patterns in `.recursive-researchignore` at the t
 
 ## Coming from version 0.3
 
-This tool no longer makes Markdown copies or a `.context` folder, and no longer needs uv. The next run removes the copies it once put beside your documents, except any you edited. An existing `.context` folder is taken over by [dot-context](https://github.com/htank898/context-engineering-tools/tree/main/hooks/dot-context).
+This tool no longer makes Markdown copies or a `.context` folder, and no longer needs uv. The next run removes the copies it once put beside your documents, except any you edited. An existing `.context` folder is taken over by [open-knowledge](https://github.com/htank898/context-engineering-tools/tree/main/context-engine/parts/open-knowledge).
 
 ## Test
 

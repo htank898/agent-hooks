@@ -3,6 +3,7 @@
 
     python3 tools/copy_recursive_research.py [branch, tag or folder]"""
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,10 @@ import tempfile
 SOURCE = "https://github.com/htank898/recursive-research"
 PART = pathlib.Path(__file__).resolve().parent.parent / "context-engine/parts/recursive-research"
 WANTED = (".claude-plugin/plugin.json", "README.md", "LICENSE", "recursive_research", "scripts", "skills")
+
+# It may still call open-knowledge by its old name. The names on disk, such as .dot-context, are the same in both.
+RENAMED = ((re.compile(r"tree/main/hooks/dot-context"), "tree/main/context-engine/parts/open-knowledge"),
+           (re.compile(r"(?<![.\w])dot-context(?! copy)"), "open-knowledge"))
 
 
 def main(wanted="main"):
@@ -29,6 +34,12 @@ def main(wanted="main"):
                 shutil.copytree(source / name, target, ignore=shutil.ignore_patterns("__pycache__"))
             else:
                 shutil.copy(source / name, target)
+        for path in PART.rglob("*"):
+            if path.suffix in (".md", ".py"):
+                text = path.read_text(encoding="utf-8")
+                for old, new in RENAMED:
+                    text = old.sub(new, text)
+                path.write_text(text, encoding="utf-8")
         changed = subprocess.run(["git", "status", "--porcelain"], cwd=source, check=True, capture_output=True, text=True).stdout
         commit = commit.strip() + (" with changes that were not committed" if changed else "") + "\n"
         (PART / "COPIED_FROM").write_text(f"{SOURCE}\n{commit}")

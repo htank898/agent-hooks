@@ -5,7 +5,7 @@ One Claude Code plugin that keeps a project's context current and readable for a
 | Part | What it does | Calls a model |
 | --- | --- | --- |
 | [guard](parts/guard/README.md) | Keeps a hash of every file, tells you what changed, and blocks skills until you approve them | no |
-| [dot-context](parts/dot-context/README.md) | Copies every Word, Excel, PowerPoint, PDF and text file into `.context` as Markdown, in Open Knowledge Format | no |
+| [open-knowledge](parts/open-knowledge/README.md) | Copies every Word, Excel, PowerPoint, PDF and text file into `.context` as Markdown, in Open Knowledge Format | no |
 | [recursive-research](parts/recursive-research/README.md) | Describes every folder, from the deepest up, and redoes only the folders that changed and those above them | yes, Haiku by default |
 | [agent-memory](parts/agent-memory/README.md) | Reminds the agent of what it learned about you and the project | no |
 
@@ -34,7 +34,7 @@ If you have guard, skill-guard, agent-memory or recursive-research installed as 
 
 Claude Code starts the hooks of an event all at once. These parts build on each other, so one script, `run.py`, runs them in order and gives one answer.
 
-| When | guard | dot-context | recursive-research | agent-memory |
+| When | guard | open-knowledge | recursive-research | agent-memory |
 | --- | --- | --- | --- | --- |
 | A session starts | updates the record of changes | updates the copies | describes what changed, in the background | |
 | You send a message | says what changed | | | lists the notes, or reminds of them |

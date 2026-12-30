@@ -6,7 +6,7 @@ Claude Code plugins for context engineering. The main one, [context-engine](cont
 
     claude plugin install context-engine --marketplace htank898/context-engineering-tools
 
-One install, with four parts that work together whenever something changes: [guard](context-engine/parts/guard/README.md) records what changed and blocks skills you have not approved, [dot-context](context-engine/parts/dot-context/README.md) copies documents into Markdown, [recursive-research](context-engine/parts/recursive-research/README.md) describes every folder, and [agent-memory](context-engine/parts/agent-memory/README.md) reminds the agent of what it has learned. [Read more](context-engine/README.md)
+One install, with four parts that work together whenever something changes: [guard](context-engine/parts/guard/README.md) records what changed and blocks skills you have not approved, [open-knowledge](context-engine/parts/open-knowledge/README.md) copies documents into Markdown, [recursive-research](context-engine/parts/recursive-research/README.md) describes every folder, and [agent-memory](context-engine/parts/agent-memory/README.md) reminds the agent of what it has learned. [Read more](context-engine/README.md)
 
 The [template](template/README.md) is the same as a `.claude` folder, to start a project from or to copy into one, with nothing to install.
 

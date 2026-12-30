@@ -17,7 +17,7 @@
   ],
   "skills": [
     "./parts/guard/skills/",
-    "./parts/dot-context/skills/",
+    "./parts/open-knowledge/skills/",
     "./parts/recursive-research/skills/",
     "./parts/agent-memory/skills/"
   ],
