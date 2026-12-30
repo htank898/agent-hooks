@@ -4,8 +4,7 @@ Claude Code hooks that run a project's own formatters and linters every time Cla
 
 ## Install
 
-    /plugin marketplace add htank898/context-engineering-tools
-    /plugin install auto-lint@context-engineering-tools
+    claude plugin install auto-lint --marketplace htank898/context-engineering-tools
 
 To try it from a local copy: `claude --plugin-dir ./plugins/auto-lint`
 
