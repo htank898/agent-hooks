@@ -27,6 +27,8 @@ Or install the plugin, which holds the same command, a skill that tells Claude w
     /plugin marketplace add htank898/context-engineering-tools
     /plugin install recursive-research@context-engineering-tools
 
+The skill and the hooks run with exactly the packages that `uv.lock` names, and stop if a download does not match its checksum. They need Python 3.10 or later on the computer, because they do not download Python either.
+
 ## The context folder
 
 `--context` leaves the originals' folders untouched. Every README and copy goes into `.context`, in the same layout as the originals, and text files such as `.csv` and `.txt` are copied too. An agent still works in the original folder, but reads the Markdown. The choice is remembered, so later runs need no flag.
