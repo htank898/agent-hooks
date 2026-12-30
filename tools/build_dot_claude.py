@@ -16,7 +16,7 @@ import tempfile
 REPO = pathlib.Path(__file__).resolve().parent.parent
 OUT = REPO / "dot-claude"
 BUILT = ("hooks", "skills", "agents", "settings.json")
-LEFT_OUT = {".claude-plugin", "hooks", "tests", "README.md"}
+LEFT_OUT = {".claude-plugin", ".gitignore", "LICENSE", "docs", "hooks", "tests", "README.md"}
 ROOT = "${CLAUDE_PLUGIN_ROOT}"
 
 # Outside a plugin, nothing puts the plugin's name in front of its skills and agents. The hooks also sit inside the
@@ -106,6 +106,8 @@ def hook_settings(plugins):
 
 def build(out):
     listed = json.loads((REPO / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))["plugins"]
+    if not (REPO / "plugins/skill-guard/hooks/hooks.json").is_file():
+        sys.exit("plugins/skill-guard is empty. Run git submodule update --init first.")
     plugins = [p["name"] for p in listed if (REPO / "plugins" / p["name"] / "hooks/hooks.json").is_file()]
     for plugin in plugins:
         copy_plugin(plugin, out, plugins)

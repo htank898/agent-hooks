@@ -20,7 +20,7 @@ If your project has no `.claude` folder yet, copy `dot-claude` into it and renam
 | `hooks/auto-lint` | | Uses the linters your project already has ([details](../plugins/auto-lint/README.md)) |
 | `hooks/citation-guard` | the three files in `agents/` | Checks only those three agents, and needs a `library` folder ([details](../plugins/citation-guard/README.md)) |
 | `hooks/file-guard` | `skills/file-layout` | Choose a layout with `/file-layout` ([details](../plugins/file-guard/README.md)) |
-| `hooks/skill-guard` | `skills/skill-guard-approve` | Approve your skills with `/skill-guard-approve all` ([details](../plugins/skill-guard/README.md)) |
+| `hooks/skill-guard` | `skills/skill-guard-approve` | Approve your skills with `/skill-guard-approve all` ([details](https://github.com/htank898/skill-guard)) |
 | `hooks/recursive-research` | `skills/recursive-research`, `skills/open-knowledge` | Run `/recursive-research` on a folder, or `/open-knowledge` for Google's Open Knowledge Format ([details](../plugins/recursive-research/README.md)) |
 | `hooks/agent-memory` | `skills/agent-memory` | Nothing. It keeps private notes in `.context/memories` ([details](../plugins/agent-memory/README.md)) |
 
@@ -37,3 +37,5 @@ Start a new session afterwards, and check with `/hooks` that they are listed.
 ## Changing a hook
 
 Everything here except this file is built from `plugins/`. Change the plugin, then run `python3 tools/build_dot_claude.py`.
+
+skill-guard is developed in [its own repo](https://github.com/htank898/skill-guard) and is a git submodule here. Run `git submodule update --init` once after cloning. To take its latest version, run `git submodule update --remote plugins/skill-guard` before the build.

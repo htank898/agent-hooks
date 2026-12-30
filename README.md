@@ -13,7 +13,7 @@ The coding and file plugins use linters, patterns, path rules and registry looku
 | [auto-lint](plugins/auto-lint/README.md) | Running formatters and linters whenever Claude finishes: JavaScript, TypeScript, Go, Python, Rust, Ruby, PHP, shell and C/C++ |
 | [citation-guard](plugins/citation-guard/README.md) | Stopping a research agent from inventing citations: every claim is a direct quote, checked against the source |
 | [file-guard](plugins/file-guard/README.md) | Keeping an agent's files in a folder layout you choose: ACE, PARA, Johnny Decimal, Zettelkasten, data science or your own |
-| [skill-guard](plugins/skill-guard/README.md) | Blocking a skill whose files changed after you approved it |
+| [skill-guard](https://github.com/htank898/skill-guard) | Blocking a skill whose files changed after you approved it |
 | [agent-memory](plugins/agent-memory/README.md) | Keeping an agent reminded of its memories and thoughts about you and the project, stored privately in `.context` |
 
 ## Command line tools
@@ -42,7 +42,7 @@ As plugins:
     claude plugin install auto-lint --marketplace htank898/context-engineering-tools
     claude plugin install citation-guard --marketplace htank898/context-engineering-tools
     claude plugin install file-guard --marketplace htank898/context-engineering-tools
-    claude plugin install skill-guard --marketplace htank898/context-engineering-tools
+    claude plugin install skill-guard --marketplace htank898/skill-guard
     claude plugin install recursive-research --marketplace htank898/context-engineering-tools
     claude plugin install agent-memory --marketplace htank898/context-engineering-tools
 
