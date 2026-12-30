@@ -1,7 +1,6 @@
 ---
 name: recursive-research
 description: Make a folder of files readable by agents. Copies Word, Excel, PowerPoint and PDF files into Markdown and writes a README at every level, from the deepest folder up. Use when asked to document, map, index or prepare a folder for AI use, to set up or refresh a .context folder for SharePoint or other shared documents, to bring those READMEs up to date, or to find something in a folder that has them.
-argument-hint: "[folder]"
 ---
 
 # Recursive research
