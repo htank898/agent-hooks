@@ -68,7 +68,12 @@ def skill_problem(name, cwd, project):
 
 
 def file_problem(tool, path, project):
+    """Why this file or folder may not be used, or None. A copy in .context is treated like its original."""
     rules = r.Rules(project)
+    return next(filter(None, (path_problem(tool, p, rules) for p in dict.fromkeys([path, *r.originals(path)]))), None)
+
+
+def path_problem(tool, path, rules):
     around = rules.denied_by(path)
     if around:
         return denied(rules.name(around), rules.name(around))

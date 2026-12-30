@@ -692,3 +692,69 @@ def test_slow_checks_get_there_in_the_end(space, clock):
     finally:
         record.skills.digest = digest
     assert len(read) == 2
+
+
+@pytest.fixture
+def copies(space):
+    """Documents, and the copies that open-knowledge and recursive-research make of them."""
+    made = {"docs/prices.txt": "docs/prices.txt.md", "docs/plan.docx": "docs/plan.docx.md", "docs/notes.md": "docs/notes.md",
+            "docs/index.md": "docs/index.md.md", "other/a.txt": "other/a.txt.md"}
+    for original, copy in made.items():
+        for path in (space.project / original, space.project / ".context" / copy):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("1")
+    for page in ("docs/index.md", "other/index.md", "index.md", "recursive-research/docs/README.md", "memories/docs/a.md"):
+        path = space.project / ".context" / page
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("1")
+    (space.project / ".context/.dot-context").mkdir()
+    return space.project / ".context"
+
+
+def type_guard(space, args):
+    return json.loads(space.hook("UserPromptExpansion", command_name="guard:guard", command_args=args).stdout)["stopReason"]
+
+
+def reads(space, path, tool="Read"):
+    """The reason why it is blocked, or None."""
+    key = "path" if tool == "Grep" else "file_path"
+    out = space.hook("PreToolUse", tool_name=tool, tool_input={key: str(path)}).stdout
+    return json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"] if out else None
+
+
+def test_the_copies_of_a_denied_folder_are_denied_too(space, copies):
+    type_guard(space, "docs deny")
+    for name in ("docs/prices.txt.md", "docs/plan.docx.md", "docs/notes.md", "docs/index.md", "docs/index.md.md", "recursive-research/docs/README.md"):
+        assert "you denied it" in reads(space, copies / name), name
+    assert "you denied it" in reads(space, copies / "docs", "Grep")
+    for name in ("other/a.txt.md", "other/index.md", "index.md", "memories/docs/a.md"):
+        assert reads(space, copies / name) is None, name
+    type_guard(space, "docs approve")
+    assert reads(space, copies / "docs/prices.txt.md") is None
+
+
+def test_the_copy_of_a_changed_file_is_blocked_until_you_approve_the_file(space, copies):
+    type_guard(space, "docs")
+    assert reads(space, copies / "docs/prices.txt.md") is None
+    (space.project / "docs/prices.txt").write_text("2")
+    for path, tool in ((copies / "docs/prices.txt.md", "Read"), (copies / "docs", "Grep")):
+        assert "docs/prices.txt" in reads(space, path, tool)
+    assert reads(space, copies / "docs/plan.docx.md") is None
+    type_guard(space, "docs approve")
+    assert reads(space, copies / "docs/prices.txt.md") is None
+
+
+def test_copies_of_a_synced_folder_are_in_the_home_folder(space, copies, tmp_path):
+    out = tmp_path / ".dot-context/project-1234abcd"
+    out.parent.mkdir()
+    copies.rename(out)
+    (out / ".dot-context/source").write_text(str(space.project))
+    type_guard(space, "docs/plan.docx deny")
+    assert "you denied it" in reads(space, out / "docs/plan.docx.md")
+    assert reads(space, out / "docs/prices.txt.md") is None
+
+
+def test_a_context_folder_from_another_tool_is_left_alone(space, copies):
+    (copies / ".dot-context").rmdir()
+    type_guard(space, "docs deny")
+    assert reads(space, copies / "docs/prices.txt.md") is None
