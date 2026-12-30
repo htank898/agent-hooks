@@ -1,6 +1,6 @@
 # guard
 
-A Claude Code hook that keeps a hash of every file in your project. Skills, and any files you choose, are blocked until you approve them, and again when they change. For everything else, you and Claude are told what changed. No model is called.
+A Claude Code hook that keeps a hash of every file in your project. Skills, and any files you choose, are blocked until you approve them, and again when they change. For everything else, you are told what changed. No model is called.
 
 ## Install
 
@@ -16,7 +16,7 @@ It needs `python3` 3.9 or later and no packages. Blocking when the hook itself c
 | --- | --- | --- |
 | Skills, commands and plugins | yes, unless you turn it off | Blocked before it loads, with a list of the files that changed |
 | Files you list | yes | Claude can't read, search or edit it with its file tools |
-| Every other file | no | You and Claude are told at your next message |
+| Every other file | no | You are told when Claude finishes, or at your next message |
 
 | Type | To |
 | --- | --- |
@@ -26,6 +26,14 @@ It needs `python3` 3.9 or later and no packages. Blocking when the hook itself c
 | `/guard:approve` | list what is approved, changed or not approved |
 
 The hook answers these itself, so the reply appears after "Operation stopped by hook". Claude can't use this command, and you are asked before it runs a shell command that approves something or changes guard's settings.
+
+## What you are told
+
+- **When Claude finishes**, you see which files were added, changed or removed during the turn, also through shell commands. Claude does not see this and does not go on because of it.
+- **At your next message**, you and Claude see what changed since Claude finished. If you interrupted Claude, or an error ended its turn, that includes the changes from that turn.
+- **If a check takes more than 20 seconds**, you are told that it is incomplete. What changed is told once a check finishes.
+
+Nothing is said when nothing changed. At most 10 files are named, with the number of the rest.
 
 ## Settings
 
@@ -74,7 +82,8 @@ It leaves out `.git`, `__pycache__`, `node_modules`, `.venv`, `venv`, `.DS_Store
 - It tells you that something changed, not whether it is safe. Look before you approve.
 - An agent with a shell can get around any hook. A listed file can still be read with a shell command, or turn up in a search of its folder.
 - Claude Code loads `CLAUDE.md` itself, so listing it does not keep it out. You are told that it changed.
-- "Changed since Claude last finished" does not say by whom. It can be you, a sync app, another session, or a formatter that ran after Claude. Changes made while Claude is working are not told.
+- "Changed during this turn" does not say by whom. It can be Claude, you, a sync app, another session or a hook. Two sessions in one project share the record, so one can be told of changes made in the other.
+- A file that is changed and put back before the check is not told.
 - Skills built into Claude Code have no files to check, so they always work. Plugins loaded with `--plugin-dir`, skills from `--add-dir` folders outside the project, and skills preloaded into a subagent are not checked.
 - A plugin folder inside `.claude/skills` is checked like any plugin, but Claude Code starts its hooks before guard can block anything.
 - A plugin is approved whole, so updating it means approving it again. So does a skill that saves files in its own folder.

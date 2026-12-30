@@ -121,6 +121,14 @@ def test_sent_back_at_stop_leaves_the_rest_for_the_next_stop(bundle):
     assert "additionalContext" in bundle.run("Stop", stop_hook_active=True)["hookSpecificOutput"]
 
 
+def test_a_message_at_stop_does_not_keep_the_rest_from_running(bundle):
+    bundle.part("guard", "print(json.dumps({'systemMessage': 'changed: a.txt'}))", "Stop")
+    for name in ("dot-context", "recursive-research"):
+        bundle.part(name, "", "Stop")
+    assert bundle.run("Stop") == {"systemMessage": "changed: a.txt"}
+    assert bundle.ran == ["guard", "dot-context", "recursive-research"]
+
+
 def test_background_part_does_not_hold_anything_up(bundle):
     bundle.part("recursive-research", f"time.sleep(2); open({str(bundle.home / 'done')!r}, 'w').write(event['cwd'])", "Stop", **{"async": True})
     start = time.time()
