@@ -9,6 +9,15 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard/scripts/guard.py\"",
+            "timeout": 60
+          }
+        ]
       }
     ],
     "Stop": [
@@ -65,6 +74,15 @@
         "hooks": [
           {
             "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard/scripts/guard.py\"",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard/scripts/guard.py\"",
             "timeout": 180
           }
@@ -106,6 +124,15 @@
           {
             "type": "command",
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard/scripts/guard.py\"",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard/scripts/guard.py\"",
             "timeout": 60
           }
         ]
@@ -174,6 +201,17 @@
         ]
       },
       {
+        "matcher": "Skill|Read|Grep|Write|Edit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard/scripts/guard.py\"",
+            "timeout": 60,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
         "matcher": "Write|Edit|NotebookEdit|Bash",
         "hooks": [
           {
@@ -212,17 +250,6 @@
             "type": "command",
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/rust-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/rust-guard/scripts/guard.py\" bash",
             "timeout": 600,
-            "onFailure": "block"
-          }
-        ]
-      },
-      {
-        "matcher": "Skill|Write|Edit|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-guard/scripts/guard.py\"",
-            "timeout": 60,
             "onFailure": "block"
           }
         ]
@@ -283,6 +310,29 @@
         ]
       }
     ],
+    "UserPromptExpansion": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard/scripts/guard.py\"",
+            "timeout": 60,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard/scripts/guard.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "PostToolBatch": [
       {
         "hooks": [
@@ -290,18 +340,6 @@
             "type": "command",
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research/scripts/context_hook.py\"",
             "timeout": 120
-          }
-        ]
-      }
-    ],
-    "UserPromptExpansion": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-guard/scripts/guard.py\"",
-            "timeout": 60,
-            "onFailure": "block"
           }
         ]
       }

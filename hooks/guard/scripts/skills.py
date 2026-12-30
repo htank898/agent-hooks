@@ -1,4 +1,4 @@
-"""Finds the files behind a skill's name, and takes their fingerprint."""
+"""Finds the files behind a skill's name, and hashes them."""
 import hashlib
 import json
 import os
@@ -8,6 +8,7 @@ import stat
 
 IGNORED_FOLDERS = {".git", "__pycache__"}  # Python writes __pycache__ whenever a skill's script runs
 IGNORED_FILES = {".DS_Store"}
+DEPENDENCIES = {"node_modules", ".venv", "venv"}  # left out when looking through a whole project
 
 
 def config():
@@ -15,7 +16,7 @@ def config():
 
 
 class Unit:
-    """What is approved together: a skill's folder, a single command file, or a whole plugin."""
+    """What is approved together: a skill's folder, a single file, or a whole plugin."""
 
     def __init__(self, key, path, names):
         self.key, self.path, self.names = key, pathlib.Path(path), names
@@ -123,13 +124,24 @@ def nested(name, cwd, project):
                     yield unit
 
 
+def deeper(project):
+    """Skills in folders inside the project, which Claude Code picks up once it works there."""
+    if project in (pathlib.Path.home(), *pathlib.Path.home().parents):
+        return
+    for folder, folders, _ in os.walk(project):
+        folders[:] = [f for f in folders if f not in IGNORED_FOLDERS | DEPENDENCIES and not (f == "worktrees" and folder.endswith(".claude"))]
+        if os.path.basename(folder) == ".claude":
+            for skill_file in sorted(pathlib.Path(folder).glob("skills/*/SKILL.md")):
+                yield folder_unit(skill_file.parent)
+
+
 def everything(cwd, project):
-    return list({u.key: u for u in [*loose(cwd, project), *plugins(project)]}.values())
+    return list({u.key: u for u in [*loose(cwd, project), *deeper(project), *plugins(project)]}.values())
 
 
 def find(name, cwd, project):
     """Every unit that could answer to this name. Which one Claude Code picks can change, so all of them count."""
-    units = [u for u in loose(cwd, project) if name in u.names]
+    units = [u for u in [*loose(cwd, project), *deeper(project)] if name in u.names]
     units += [u for u in plugins(project) if name.split(":")[0] in u.names and ":" in name]
     units += nested(name, cwd, project)
     return list({u.key: u for u in units}.values())
