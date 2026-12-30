@@ -78,5 +78,6 @@ It leaves out `.git`, `__pycache__`, `node_modules`, `.venv`, `venv`, `.DS_Store
 - Claude Code loads `CLAUDE.md` itself, so listing it does not keep it out. You are told that it changed.
 - "Changed since Claude last finished" does not say by whom. It can be you, a sync app, another session, or a formatter that ran after Claude. Changes made while Claude is working are not told.
 - Skills built into Claude Code have no files to check, so they always work. Plugins loaded with `--plugin-dir`, skills from `--add-dir` folders outside the project, and skills preloaded into a subagent are not checked.
+- A plugin folder inside `.claude/skills` is checked like any plugin, but Claude Code starts its hooks before guard can block anything.
 - A plugin is approved whole, so updating it means approving it again. So does a skill that saves files in its own folder.
 - Approvals are kept on your computer. A new cloud session starts with none.

@@ -98,6 +98,18 @@ def loose(cwd, project):
         yield folder_unit(skill_file.parent, "anthropic-skills:")
 
 
+def folder_plugins(cwd, project):
+    """Claude Code loads a folder in .claude/skills that has a plugin manifest as a plugin, without an install."""
+    for root in roots(cwd, project):
+        for manifest in sorted(root.glob("skills/*/.claude-plugin/plugin.json")):
+            folder = pathlib.Path(os.path.abspath(manifest.parent.parent))
+            try:
+                name = json.loads(manifest.read_text(encoding="utf-8")).get("name")
+            except (ValueError, AttributeError):
+                name = None
+            yield Unit(str(folder), folder, [name if isinstance(name, str) and name else folder.name])
+
+
 def plugins(project):
     try:
         listed = json.loads((config() / "plugins/installed_plugins.json").read_text(encoding="utf-8"))["plugins"]
@@ -136,12 +148,12 @@ def deeper(project):
 
 
 def everything(cwd, project):
-    return list({u.key: u for u in [*loose(cwd, project), *deeper(project), *plugins(project)]}.values())
+    return list({u.key: u for u in [*loose(cwd, project), *deeper(project), *folder_plugins(cwd, project), *plugins(project)]}.values())
 
 
 def find(name, cwd, project):
     """Every unit that could answer to this name. Which one Claude Code picks can change, so all of them count."""
     units = [u for u in [*loose(cwd, project), *deeper(project)] if name in u.names]
-    units += [u for u in plugins(project) if name.split(":")[0] in u.names and ":" in name]
+    units += [u for u in [*folder_plugins(cwd, project), *plugins(project)] if name.split(":")[0] in u.names and ":" in name]
     units += nested(name, cwd, project)
     return list({u.key: u for u in units}.values())
