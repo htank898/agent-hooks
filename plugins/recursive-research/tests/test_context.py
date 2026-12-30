@@ -34,14 +34,14 @@ class ContextTest(Base):
         self.assertEqual(self.run_it("--context"), 0, self.out)
         self.assertEqual(self.outside_context(), self.originals)
         self.assertEqual(self.context_files(), {
-            "README.md", "notes.txt.md", "shops/README.md", "shops/pitch.pptx.md", "shops/maplewood/README.md",
-            "shops/maplewood/budget.xlsx.md", "shops/maplewood/lease/README.md",
-            "shops/maplewood/lease/Lease draft 2.docx.md", "shops/maplewood/permits/README.md",
-            "shops/maplewood/permits/checklist.md", "suppliers/README.md", "suppliers/flour.csv.md",
-            "suppliers/oven quote.pdf.md"})
+            "index.md", "notes.txt.md", "shops/index.md", "shops/pitch.pptx.md", "shops/maplewood/index.md",
+            "shops/maplewood/budget.xlsx.md", "shops/maplewood/lease/index.md",
+            "shops/maplewood/lease/Lease draft 2.docx.md", "shops/maplewood/permits/index.md",
+            "shops/maplewood/permits/checklist.md", "suppliers/index.md", "suppliers/README.md",
+            "suppliers/flour.csv.md", "suppliers/oven quote.pdf.md"})
         self.assertIn("```csv\nmill,price_per_kg\nRiver Mill,0.92", self.text("suppliers/flour.csv.md"))
         self.assertIn("Ask Tom before you change a supplier.", self.text("suppliers/README.md"))
-        self.assertIn(str(self.root), self.text("README.md"))
+        self.assertIn(str(self.root), self.text("index.md"))
 
     def text(self, path):
         return (self.context / path).read_text(encoding="utf-8")
@@ -49,7 +49,7 @@ class ContextTest(Base):
     def test_every_link_works(self):
         self.run_it("--context")
         checked = 0
-        for page in self.context.rglob("README.md"):
+        for page in self.context.rglob("index.md"):
             for target in re.findall(r"\]\(([^)]+)\)", page.read_text()):
                 self.assertTrue((page.parent / unquote(target)).exists(), f"{page}: {target}")
                 checked += 1
@@ -65,12 +65,12 @@ class ContextTest(Base):
     def test_sync_needs_no_claude(self):
         self.assertEqual(self.run_it("--context", "--sync", mode="down"), 0, self.out)
         self.assertEqual(self.calls, [])
-        self.assertIn("Not described yet", self.text("README.md"))
-        self.assertNotIn("has changed since", self.text("README.md"))
+        self.assertIn("Not described yet", self.text("index.md"))
+        self.assertNotIn("has changed since", self.text("index.md"))
         self.assertIn("3,400 dollars", self.text("shops/maplewood/lease/Lease draft 2.docx.md"))
         self.assertEqual(self.run_it(), 0)
         self.assertEqual(len(self.calls), 6)
-        self.assertNotIn("Not described yet", self.text("README.md"))
+        self.assertNotIn("Not described yet", self.text("index.md"))
 
     def test_sync_follows_changes_moves_and_deletions(self):
         self.run_it("--context")
@@ -81,17 +81,17 @@ class ContextTest(Base):
         self.assertEqual(self.run_it("--sync"), 0, self.out)
         self.assertEqual(self.calls, [])
         self.assertIn("New Mill", self.text("suppliers/flour.csv.md"))
-        page = self.text("suppliers/README.md")
+        page = self.text("suppliers/index.md")
         self.assertIn("About flour.csv (Changed since this was written.)", page)
-        self.assertRegex(page, r"salt\.txt\)\) \| New\. Not described yet\.")
+        self.assertRegex(page, r"salt\.txt\.md\) - New\. Not described yet\.")
         self.assertIn("has changed since Claude described", page)
         self.assertIn("shops/pitch v2.pptx.md", self.context_files())
         self.assertNotIn("shops/pitch.pptx.md", self.context_files())
         self.assertFalse((self.context / "shops/maplewood/lease").exists())
-        self.assertNotIn("lease/", self.text("README.md"))
+        self.assertNotIn("lease/", self.text("index.md"))
         self.run_it()
         self.assertIn("suppliers", self.asked())
-        self.assertNotIn("Changed since", self.text("suppliers/README.md"))
+        self.assertNotIn("Changed since", self.text("suppliers/index.md"))
         self.assertEqual(self.run_it("--check"), 0, self.out)
 
     def test_disconnected_folder_does_not_wipe_the_context(self):
@@ -161,14 +161,14 @@ class ContextTest(Base):
         self.context = layout.existing(self.root).out
         self.assertEqual(self.context.parent, self.home / ".recursive-research")
         self.assertIn("suppliers/oven quote.pdf.md", self.context_files())
-        for page in self.context.rglob("README.md"):
+        for page in self.context.rglob("index.md"):
             for target in re.findall(r"\]\(([^)]+)\)", page.read_text()):
                 self.assertTrue((page.parent / unquote(target)).exists(), f"{page}: {target}")
         self.assertEqual(self.run_it("--share-context"), 2)
         self.run_it("--clean")
         self.assertFalse(self.context.exists())
         self.assertEqual(self.run_it("--share-context"), 0)
-        self.assertTrue((self.root / ".context/README.md").exists())
+        self.assertTrue((self.root / ".context/index.md").exists())
         self.assertIn("OneDrive uploads it", self.out)
 
     def test_cloud_only_files_are_not_downloaded(self):
@@ -188,7 +188,7 @@ class ContextTest(Base):
         with mock.patch.object(tree, "_cloud_only", lambda e: e.name in cloud), mock.patch("builtins.open", watch):
             self.assertEqual(self.run_it("--sync"), 0, self.out)
             self.assertEqual(cloud & set(opened), set())
-            page = self.text("suppliers/README.md")
+            page = self.text("suppliers/index.md")
             self.assertEqual(page.count("Only in the cloud"), 3)
             self.assertFalse((self.context / "suppliers/oven quote.pdf.md").exists(), "it showed the older version")
             self.assertIn("shops/maplewood/lease/Lease draft 2.docx.md", self.context_files(), "unchanged since read")
@@ -226,7 +226,7 @@ class ContextTest(Base):
         self.run_it("--context")
         (self.root / "suppliers/salt.txt").write_text("Sea salt")
         said = self.hook("SessionStart")["additionalContext"]
-        self.assertIn(str(self.context / "README.md"), said)
+        self.assertIn(str(self.context / "index.md"), said)
         self.assertIn("up to date just now", said)
         self.assertIn("suppliers/salt.txt.md", self.context_files())
 
@@ -284,7 +284,7 @@ class ContextTest(Base):
     def test_permission_covers_only_our_files_in_this_project(self):
         self.setup_hooks()
         self.run_it("--context")
-        copy, page = self.context / "suppliers/flour.csv.md", self.context / "README.md"
+        copy, page = self.context / "suppliers/flour.csv.md", self.context / "index.md"
         planted, secret = self.context / "planted.txt", self.context / "suppliers/link.md"
         planted.write_text("x")
         (self.home / "private.md").write_text("x")
