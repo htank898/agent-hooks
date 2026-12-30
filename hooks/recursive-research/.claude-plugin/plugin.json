@@ -1,0 +1,68 @@
+{
+  "name": "recursive-research",
+  "version": "0.3.2",
+  "description": "Makes any folder readable by agents: Markdown copies of documents and a README at every level, written from the bottom up",
+  "author": {
+    "name": "Harrison"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/htank898/context-engineering-tools/tree/main/hooks/recursive-research",
+  "repository": "https://github.com/htank898/context-engineering-tools",
+  "keywords": [
+    "documentation",
+    "readme",
+    "markdown",
+    "headless"
+  ],
+  "network": {
+    "hosts": [
+      "pypi.org",
+      "files.pythonhosted.org"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/context_hook.py"
+            ],
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Write|Edit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/context_hook.py"
+            ],
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/context_hook.py"
+            ],
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

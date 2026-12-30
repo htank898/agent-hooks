@@ -1,0 +1,49 @@
+{
+  "name": "auto-lint",
+  "version": "0.1.1",
+  "description": "Runs each language's own formatter and linter whenever Claude finishes, with no model in the loop",
+  "license": "MIT",
+  "homepage": "https://github.com/htank898/context-engineering-tools/tree/main/hooks/auto-lint",
+  "repository": "https://github.com/htank898/context-engineering-tools",
+  "author": {
+    "name": "Harrison"
+  },
+  "keywords": [
+    "lint",
+    "format",
+    "hooks",
+    "code-quality"
+  ],
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/autolint.py",
+              "start"
+            ],
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/scripts/autolint.py",
+              "stop"
+            ],
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}
