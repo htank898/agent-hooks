@@ -123,10 +123,10 @@ def test_sent_back_at_stop_leaves_the_rest_for_the_next_stop(bundle):
 
 def test_a_message_at_stop_does_not_keep_the_rest_from_running(bundle):
     bundle.part("guard", "print(json.dumps({'systemMessage': 'changed: a.txt'}))", "Stop")
-    for name in ("dot-context", "recursive-research"):
+    for name in ("open-knowledge", "recursive-research"):
         bundle.part(name, "", "Stop")
     assert bundle.run("Stop") == {"systemMessage": "changed: a.txt"}
-    assert bundle.ran == ["guard", "dot-context", "recursive-research"]
+    assert bundle.ran == ["guard", "open-knowledge", "recursive-research"]
 
 
 def test_background_part_does_not_hold_anything_up(bundle):
