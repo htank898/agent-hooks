@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-HOOK = pathlib.Path(__file__).resolve().parent.parent.parent / "hooks/agent-memory" / "scripts/memory_hook.py"
+HOOK = pathlib.Path(__file__).resolve().parent.parent.parent / "context-engine/parts/agent-memory" / "scripts/memory_hook.py"
 
 
 def git(folder, *args):

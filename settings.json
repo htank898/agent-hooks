@@ -1,26 +1,35 @@
 {
   "hooks": {
-    "UserPromptSubmit": [
+    "SessionStart": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory/scripts/memory_hook.py\"",
-            "timeout": 10
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/auto-lint\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/auto-lint/scripts/autolint.py\" start",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard/scripts/guard.py\"",
+            "timeout": 120
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/rust-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/rust-guard/scripts/guard.py\" start",
+            "timeout": 60
           }
         ]
       }
     ],
     "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory/scripts/memory_hook.py\"",
-            "timeout": 10
-          }
-        ]
-      },
       {
         "hooks": [
           {
@@ -56,15 +65,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard/scripts/guard.py\"",
-            "timeout": 60
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard/scripts/guard.py\"",
             "timeout": 180
           }
@@ -76,64 +76,6 @@
             "type": "command",
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/rust-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/rust-guard/scripts/guard.py\" stop",
             "timeout": 600
-          }
-        ]
-      }
-    ],
-    "PreCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent-memory/scripts/memory_hook.py\"",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/auto-lint\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/auto-lint/scripts/autolint.py\" start",
-            "timeout": 60
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard/scripts/guard.py\"",
-            "timeout": 60
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard/scripts/guard.py\"",
-            "timeout": 120
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research/scripts/context_hook.py\"",
-            "timeout": 120
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/rust-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/rust-guard/scripts/guard.py\" start",
-            "timeout": 60
           }
         ]
       }
@@ -167,30 +109,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard/scripts/guard.py\"",
-            "timeout": 60,
-            "onFailure": "block"
-          }
-        ]
-      },
-      {
-        "matcher": "Write|Edit|NotebookEdit|Bash",
-        "hooks": [
-          {
-            "type": "command",
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard/scripts/guard.py\"",
             "timeout": 60,
             "onFailure": "block"
-          }
-        ]
-      },
-      {
-        "matcher": "Read|Write|Edit|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research/scripts/context_hook.py\"",
-            "timeout": 120
           }
         ]
       },
@@ -212,17 +133,6 @@
             "type": "command",
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/rust-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/rust-guard/scripts/guard.py\" bash",
             "timeout": 600,
-            "onFailure": "block"
-          }
-        ]
-      },
-      {
-        "matcher": "Skill|Write|Edit|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-guard/scripts/guard.py\"",
-            "timeout": 60,
             "onFailure": "block"
           }
         ]
@@ -268,40 +178,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/file-guard/scripts/guard.py\"",
-            "timeout": 60
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/python-guard/scripts/guard.py\"",
             "timeout": 180
-          }
-        ]
-      }
-    ],
-    "PostToolBatch": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research/scripts/context_hook.py\"",
-            "timeout": 120
-          }
-        ]
-      }
-    ],
-    "UserPromptExpansion": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-guard/scripts/guard.py\"",
-            "timeout": 60,
-            "onFailure": "block"
           }
         ]
       }
