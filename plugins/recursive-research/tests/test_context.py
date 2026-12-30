@@ -212,12 +212,12 @@ class ContextTest(Base):
         return json.loads(run.stdout)["hookSpecificOutput"] if run.stdout else None
 
     def setup_hooks(self):
-        """A stand-in for uvx that runs this checkout, so the tests need no install."""
-        self.uvx = self.root.parent / "uvx-bin"
+        """A stand-in for uv that runs this checkout, so the tests need no install. It wants the locked packages."""
+        self.uvx = self.root.parent / "uv-bin"
         self.uvx.mkdir()
-        script = self.uvx / "uvx"
-        script.write_text(f'#!/bin/sh\nshift 3\nPYTHONPATH="{HOOK.parent.parent}" exec "{sys.executable}" '
-                          '-m recursive_research.cli "$@"\n')
+        script = self.uvx / "uv"
+        script.write_text('#!/bin/sh\n[ "$1 $2" = "run --locked" ] || exit 1\nshift 9\n'
+                          f'PYTHONPATH="{HOOK.parent.parent}" exec "{sys.executable}" -m recursive_research.cli "$@"\n')
         script.chmod(0o755)
 
     def test_session_start_refreshes_and_points_there(self):

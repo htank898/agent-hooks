@@ -134,12 +134,13 @@ def refresh(where, file):
 
 
 def run(where, *args, timeout):
-    uvx = shutil.which("uvx") or next(
-        (str(p) for p in (Path.home() / ".local/bin/uvx", Path("/opt/homebrew/bin/uvx")) if p.exists()), None)
-    if not uvx:
+    uv = shutil.which("uv") or next(
+        (str(p) for p in (Path.home() / ".local/bin/uv", Path("/opt/homebrew/bin/uv")) if p.exists()), None)
+    if not uv:
         return False
     try:
-        return subprocess.run([uvx, "--from", str(PLUGIN), "recursive-research", str(where.root), *args],
+        return subprocess.run([uv, "run", "--locked", "--isolated", "--no-dev", "--no-editable", "--no-python-downloads",
+                               "--project", str(PLUGIN), "recursive-research", str(where.root), *args],
                               capture_output=True, timeout=timeout, check=False).returncode == 0
     except subprocess.TimeoutExpired:
         return False
