@@ -26,7 +26,7 @@ It needs Python 3.10 or later, Claude Code 2.1.295 or later, and macOS or Linux.
 1. Type `/context-engine:approve all` once. guard blocks every skill until you have.
 2. To have folders described, ask Claude to run recursive-research on the project once. That sends text from your files to Claude, so it never starts by itself. After that it stays up to date.
 
-For a new project, the template has all of this in it already. See [template](../template/README.md).
+Or skip the install: the [template](../template/README.md) is a `.claude` folder with all of this in it, to start a project from or to copy into one. If a project has that copy and you also have the plugin, only the plugin runs.
 
 If you have guard, skill-guard, agent-memory or recursive-research installed as separate plugins, uninstall those, or they run twice.
 
@@ -64,4 +64,4 @@ All optional, in `~/.claude/context-engine.json` for every project, or `.claude/
 
 ## Changing it
 
-Each part is a plugin of its own in `parts`, with its events in its `.claude-plugin/plugin.json`. After changing those, run `python3 tools/build_bundle.py`. recursive-research is developed in [its own repository](https://github.com/htank898/recursive-research), and `python3 tools/copy_recursive_research.py` brings a version of it in here.
+Each part is a plugin of its own in `parts`, with its events in its `.claude-plugin/plugin.json`. After changing those, run `python3 tools/build_bundle.py`. recursive-research is developed in [its own repository](https://github.com/htank898/recursive-research), and `python3 tools/copy_recursive_research.py` brings a version of it in here. `python3 tools/build_template.py FOLDER` makes the template project.

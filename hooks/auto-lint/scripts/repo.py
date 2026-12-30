@@ -8,7 +8,7 @@ import tempfile
 
 # This repo's own hooks, when they were dragged into a project. They are not that project's code.
 HOOK_FOLDERS = tuple(f".claude/hooks/{name}/" for name in (
-    "auto-lint", "citation-guard", "python-guard", "rust-guard")) + (".claude/skills/context-engine/",)
+    "auto-lint", "citation-guard", "python-guard", "rust-guard")) + (".claude/hooks/context-engine/",)
 MAX_LINKS = 2000
 CACHES = ("_cache", ".tsbuildinfo", ".eslintcache")
 

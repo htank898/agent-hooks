@@ -18,6 +18,7 @@
   "skills": [
     "./parts/guard/skills/",
     "./parts/dot-context/skills/",
+    "./parts/recursive-research/skills/",
     "./parts/agent-memory/skills/"
   ],
   "hooks": {
@@ -61,7 +62,7 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/run.py"
             ],
-            "timeout": 670
+            "timeout": 680
           }
         ]
       }
@@ -89,7 +90,7 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/run.py"
             ],
-            "timeout": 200
+            "timeout": 210
           }
         ]
       }

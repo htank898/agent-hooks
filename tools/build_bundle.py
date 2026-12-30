@@ -23,7 +23,7 @@ def build():
         for event, groups in json.loads((folder / ".claude-plugin/plugin.json").read_text(encoding="utf-8")).get("hooks", {}).items():
             for group in groups:
                 for handler in group["hooks"]:
-                    if handler["type"] != "command" or "args" not in handler:
+                    if handler["type"] != "command":
                         sys.exit(f"{part}: the runner can't run {handler}")
                     events.setdefault(event, []).append((group.get("matcher"), handler))
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))

@@ -16,6 +16,8 @@ ROOT = "${CLAUDE_PLUGIN_ROOT}"
 
 
 class Bundle:
+    in_project = False  # run as a copy in .claude/hooks, not as a plugin
+
     def __init__(self, tmp):
         self.folder, self.project, self.home = tmp / "bundle", tmp / "project", tmp / "home"
         for folder in (self.folder, self.project / ".claude", self.home):
@@ -37,7 +39,9 @@ class Bundle:
 
     def run(self, event="PreToolUse", **given):
         env = {**os.environ, "CLAUDE_PROJECT_DIR": str(self.project), "CLAUDE_CONFIG_DIR": str(self.home),
-               "CLAUDE_PLUGIN_DATA": str(self.home / "data")}
+               "CLAUDE_PLUGIN_DATA": str(self.home / "data"), "CLAUDE_PLUGIN_ROOT": str(self.folder)}
+        if self.in_project:
+            del env["CLAUDE_PLUGIN_ROOT"], env["CLAUDE_PLUGIN_DATA"]
         event = {"hook_event_name": event, "session_id": "s", "cwd": str(self.project), **given}
         done = subprocess.run([sys.executable, self.folder / "run.py"], input=json.dumps(event), env=env, capture_output=True, text=True)
         self.code, self.err = done.returncode, done.stderr
@@ -168,3 +172,28 @@ def test_unreadable_settings_are_reported_and_guard_still_runs(bundle, text):
 def test_each_part_keeps_its_own_data(bundle):
     bundle.part("guard", "say(additionalContext=os.environ['CLAUDE_PLUGIN_DATA'])", "SessionStart")
     assert bundle.run("SessionStart")["hookSpecificOutput"]["additionalContext"] == str(bundle.home / "data/guard")
+
+
+def test_a_shell_command_and_a_session_start_matcher(bundle):
+    bundle.part("recursive-research", "", "SessionStart", "startup|resume")
+    manifest = bundle.folder / "parts/recursive-research/.claude-plugin/plugin.json"
+    given = json.loads(manifest.read_text())
+    handler = given["hooks"]["SessionStart"][0]["hooks"][0]
+    del handler["args"]
+    handler["command"] = f'python3 "{ROOT}/hook.py"'
+    manifest.write_text(json.dumps(given))
+    bundle.run("SessionStart", source="compact")
+    assert bundle.ran == []
+    bundle.run("SessionStart", source="startup")
+    assert bundle.ran == ["recursive-research"]
+
+
+def test_a_copy_in_a_project_leaves_the_work_to_an_installed_plugin(bundle):
+    bundle.part("guard", "say(additionalContext=str(os.environ.get('CLAUDE_PLUGIN_ROOT')))", "SessionStart")
+    bundle.in_project = True
+    assert bundle.run("SessionStart")["hookSpecificOutput"]["additionalContext"] == "None"
+    (bundle.home / "plugins").mkdir()
+    (bundle.home / "plugins/installed_plugins.json").write_text('{"plugins": {"context-engine@x": [{}]}}')
+    for on, answer in ((True, False), (False, True)):
+        (bundle.home / "settings.json").write_text(json.dumps({"enabledPlugins": {"context-engine@x": on}}))
+        assert bool(bundle.run("SessionStart")) is answer

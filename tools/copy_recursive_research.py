@@ -29,6 +29,8 @@ def main(wanted="main"):
                 shutil.copytree(source / name, target, ignore=shutil.ignore_patterns("__pycache__"))
             else:
                 shutil.copy(source / name, target)
+        changed = subprocess.run(["git", "status", "--porcelain"], cwd=source, check=True, capture_output=True, text=True).stdout
+        commit = commit.strip() + (" with changes that were not committed" if changed else "") + "\n"
         (PART / "COPIED_FROM").write_text(f"{SOURCE}\n{commit}")
     print(f"Copied {commit.strip()}. Now run python3 tools/build_bundle.py")
 

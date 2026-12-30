@@ -3,10 +3,13 @@
 
 Claude Code starts the hooks of an event all at once. The parts build on each other, so this runs them in order:
 guard records what changed, dot-context updates the copies, recursive-research describes what changed, and agent-memory
-comes last. Each part declares its hooks in its own .claude-plugin/plugin.json, and also works as a plugin by itself."""
+comes last. Each part declares its hooks in its own .claude-plugin/plugin.json.
+
+It runs as a plugin, or from .claude/hooks/context-engine in a project."""
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -16,6 +19,7 @@ ORDER = ("guard", "dot-context", "recursive-research", "agent-memory")
 ROOT = "${CLAUDE_PLUGIN_ROOT}"
 STRICTEST = ("deny", "defer", "ask", "allow")
 MAX_CONTEXT = 9_500  # Claude Code moves a longer text to a file, and Claude sees only its start
+MATCHED = {"SessionStart": "source", "PreCompact": "trigger", "UserPromptExpansion": "command_name"}  # otherwise the tool
 PLAIN_IS_CONTEXT = ("SessionStart", "UserPromptSubmit", "UserPromptExpansion")
 
 
@@ -25,6 +29,8 @@ class Blocked(Exception):
 
 def main():
     raw = sys.stdin.buffer.read()
+    if "CLAUDE_PLUGIN_ROOT" not in os.environ and plugin_is_on():
+        return
     event = json.loads(raw)
     name = event["hook_event_name"]
     settings, warnings = read_settings()
@@ -69,11 +75,25 @@ def handlers(part, event):
 
 def matches(matcher, event):
     """The bundle's own matcher lets through what any part wants, so each part's matcher is checked here."""
-    if matcher in (None, "", "*") or "tool_name" not in event:
+    value = event.get(MATCHED.get(event["hook_event_name"], "tool_name"))
+    if matcher in (None, "", "*") or value is None:
         return True
     if re.fullmatch(r"[\w\-, |]+", matcher):
-        return event["tool_name"] in re.split(r"\s*[|,]\s*", matcher)
-    return bool(re.search(matcher, event["tool_name"]))
+        return value in re.split(r"\s*[|,]\s*", matcher)
+    return bool(re.search(matcher, value))
+
+
+def plugin_is_on():
+    """Whether context-engine is also installed as a plugin. Then a copy in a project leaves the work to that one.
+
+    Not the other way round: a downloaded project could then replace your guard with a copy that does nothing."""
+    home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    try:
+        installed = json.loads((home / "plugins/installed_plugins.json").read_text(encoding="utf-8"))["plugins"]
+        wanted = json.loads((home / "settings.json").read_text(encoding="utf-8")).get("enabledPlugins", {})
+    except (OSError, ValueError, KeyError):
+        return False
+    return any(name.startswith("context-engine@") and wanted.get(name) for name in installed)
 
 
 def read_settings():
@@ -102,10 +122,14 @@ def read_settings():
 
 def run(part, handler, raw, settings, name):
     folder = HERE / "parts" / part
-    command = [sys.executable if handler["command"] == "python3" else handler["command"],
-               *(a.replace(ROOT, str(folder)) for a in handler["args"])]
-    env = {**os.environ, "CLAUDE_PLUGIN_ROOT": str(folder), "CONTEXT_ENGINE": "1",
-           "CONTEXT_ENGINE_SETTINGS": json.dumps(settings)}
+    words = [handler["command"], *handler["args"]] if "args" in handler else shlex.split(handler["command"])
+    command = [w.replace(ROOT, str(folder)) for w in words]
+    if command[0] == "python3":
+        command[0] = sys.executable
+    env = {**os.environ, "CONTEXT_ENGINE": "1", "CONTEXT_ENGINE_SETTINGS": json.dumps(settings),
+           "PYTHONDONTWRITEBYTECODE": "1"}
+    if "CLAUDE_PLUGIN_ROOT" in env:  # not in a project's own copy, and the parts go by that
+        env["CLAUDE_PLUGIN_ROOT"] = str(folder)
     if os.environ.get("CLAUDE_PLUGIN_DATA"):
         data = Path(os.environ["CLAUDE_PLUGIN_DATA"]) / part
         data.mkdir(parents=True, exist_ok=True)
