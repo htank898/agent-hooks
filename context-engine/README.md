@@ -23,7 +23,7 @@ Everything an agent needs to read ends up in one place:
 
 It needs Python 3.10 or later, Claude Code 2.1.295 or later, and macOS or Linux. Then, in a project:
 
-1. Type `/context-engine:approve all` once. guard blocks every skill until you have.
+1. Type `/context-engine:guard all approve` once. guard blocks every skill until you have.
 2. To have folders described, ask Claude to run recursive-research on the project once. That sends text from your files to Claude, so it never starts by itself. After that it stays up to date.
 
 Or skip the install: the [template](../template/README.md) is a `.claude` folder with all of this in it, to start a project from or to copy into one. If a project has that copy and you also have the plugin, only the plugin runs.
