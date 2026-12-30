@@ -33,11 +33,13 @@ Change the original file and run the command again. Edits to the copies are lost
 
 ## Hand it to someone else
 
-Copy the `.context` folder without its `.recursive-research` folder, under a name that does not start with a dot. Tell the user first that:
+Copy the `.context` folder without its `.recursive-research` and `memories` folders, under a name that does not start with a dot. Tell the user first that:
 
 - the top `index.md` names the folder's full path on this computer
 - links to the originals only work next to them
 - the text of every document that was read is in there
+
+`memories` holds an agent's private notes about the user. Never hand it over.
 
 ## What this does not do
 

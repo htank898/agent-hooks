@@ -58,11 +58,13 @@ With the plugin installed, hooks do this in Claude Code. They act only in folder
 
 | When | What happens |
 | --- | --- |
-| A session starts in the folder | `--sync` runs, and Claude is told to read `.context` first |
+| A session starts in the folder | `--sync` converts everything new or changed, and Claude is told to read `.context` first. Claude is also told which documents could not be converted, and which files there are not in Open Knowledge Format. If the conversion itself fails, you see why |
 | Claude tries to read a PDF | It is sent to the copy, which is updated first if the file changed. Asking for named pages still works |
 | Claude tries to read a Word, Excel or PowerPoint file | Claude Code refuses these itself, before a hook can step in. Right after, a hook updates the copy and tells Claude to read that instead |
 | Claude reads a copy | It is updated first if the original changed. No permission is asked if the session is in the same folder tree and the file is one this tool wrote |
 | Claude edits a copy | Blocked, and pointed to the original |
+
+`.context/memories` is left alone. It is where [agent-memory](../agent-memory/README.md), a separate plugin, keeps an agent's own notes.
 
 Shell commands are not checked, so a script can still open an original or change a copy. Searching a context folder kept outside the project follows the usual permission rules.
 

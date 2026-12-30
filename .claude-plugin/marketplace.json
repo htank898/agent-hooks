@@ -39,6 +39,11 @@
       "name": "recursive-research",
       "source": "./plugins/recursive-research",
       "description": "Command and skill that make any folder readable by agents, with a README at every level"
+    },
+    {
+      "name": "agent-memory",
+      "source": "./plugins/agent-memory",
+      "description": "Hooks and a skill that keep an agent reminded of its memories and thoughts, kept privately in the .context folder"
     }
   ]
 }

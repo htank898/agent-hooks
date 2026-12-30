@@ -60,7 +60,7 @@ def changed(root: str, base: str, now: str) -> set[str]:
         theirs = git(root, "rev-parse", "--verify", "--quiet", f"{ref}^{{tree}}")
         if theirs and names:
             names &= differing(root, theirs.strip(), now)
-    return {name for name in names if not name.startswith(('.claude/hooks/rust-guard/', '.claude/hooks/python-guard/', '.claude/hooks/auto-lint/', '.claude/hooks/citation-guard/', '.claude/hooks/file-guard/', '.claude/hooks/skill-guard/', '.claude/hooks/recursive-research/'))}
+    return {name for name in names if not name.startswith(('.claude/hooks/rust-guard/', '.claude/hooks/python-guard/', '.claude/hooks/auto-lint/', '.claude/hooks/citation-guard/', '.claude/hooks/file-guard/', '.claude/hooks/skill-guard/', '.claude/hooks/recursive-research/', '.claude/hooks/agent-memory/'))}
 
 
 def check_out(root: str, tree: str, target: str) -> None:
