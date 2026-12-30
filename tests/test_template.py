@@ -80,7 +80,7 @@ def project(tmp_path):
 
 def test_skills_wait_for_approval(project):
     assert project.skill("agent-memory") == "deny"
-    answer = project.run("UserPromptExpansion", command_name="approve", command_args="all")
+    answer = project.run("UserPromptExpansion", command_name="guard", command_args="all approve")
     assert answer["continue"] is False and answer["stopReason"].count("approved, ") == len(list((project.root / ".claude/skills").iterdir()))
     assert project.skill("agent-memory") is None
     with open(project.root / ".claude/skills/agent-memory/SKILL.md", "a") as f:
@@ -118,7 +118,7 @@ def test_everything_stays_current(project):
 def test_the_readme_and_skills_fit_a_project_copy(project):
     readme = (project.root / "README.md").read_text()
     skills = {p.name for p in (project.root / ".claude/skills").iterdir()}
-    assert "four folders in `.claude/skills`" in readme and len(skills) == 4
+    assert "six folders in `.claude/skills`" in readme and len(skills) == 6
     assert not [p for p in (project.root / ".claude").rglob("SKILL.md") if "CLAUDE_PLUGIN_ROOT" in p.read_text()]
 
 

@@ -190,7 +190,7 @@ def test_plugin_folder_among_the_skills(space, manifest):
 
 def test_plugin_of_another_project_is_not_ours(space, tmp_path):
     space.plugin(projectPath=str(tmp_path / "elsewhere"))
-    assert "nothing was approved" in space.approve("tool")
+    assert "nothing was changed" in space.approve("tool")
 
 
 def test_command_file(space):
@@ -208,8 +208,8 @@ def test_approve_by_folder_and_unknown_name(space, tmp_path):
     assert "approved, 2 file(s)" in space.approve(str(path))
     (path / "SKILL.md").write_text("x")
     assert "changed: SKILL.md" in space.blocked("deploy")
-    assert "can't be checked here" in space.approve(str(space.skill(tmp_path / "far", "other")))
-    assert "nothing was approved" in space.approve("nope")
+    assert "is outside this project" in space.approve(str(space.skill(tmp_path / "far", "other")))
+    assert "nothing was changed" in space.approve("nope")
 
 
 def test_claude_cannot_approve(space):
@@ -222,12 +222,14 @@ def test_a_person_is_asked_before_approvals_are_touched(space):
     target = str(space.data / "approved.json")
     for tool, args in [("Write", {"file_path": target}), ("Edit", {"file_path": target}),
                        ("Bash", {"command": "rm ~/.claude/guard/approved.json"}), ("Bash", {"command": "rm -r ~/.claude/guard"}), ("Bash", {"command": 'claude -p "/guard:approve all"'}),
+                       ("Bash", {"command": "claude -p '/unguard docs'"}), ("Bash", {"command": "claude -p '/context-engine:guard . approve'"}),
+                       ("Bash", {"command": 'echo "/guard docs approve" | claude -p'}), ("Write", {"file_path": str(space.data / "guarded.json")}),
                        ("Write", {"file_path": str(space.project / ".claude/guard.json")}), ("Bash", {"command": "echo > .claude/guard.json"}),
                        ("Edit", {"file_path": str(space.home / "context-engine.json")}), ("Bash", {"command": "rm ~/.claude/context-engine.json"}),
                        ("Bash", {"command": "echo '{}' | python3 ~/x/guard/0.1.0/scripts/guard.py"})]:
         out = json.loads(space.hook("PreToolUse", tool_name=tool, tool_input=args).stdout)
         assert out["hookSpecificOutput"]["permissionDecision"] == "ask"
-    for command in ("ls", "cat .claude/file-guard.json", "python3 hooks/python-guard/scripts/guard.py", "cat ~/.claude/guard/projects/a.json"):
+    for command in ("ls", "cat .claude/file-guard.json", "python3 hooks/python-guard/scripts/guard.py", "cat ~/.claude/guard/projects/a.json", "ls parts/guard", "cd ../guard && ls"):
         assert space.hook("PreToolUse", tool_name="Bash", tool_input={"command": command}).stdout == ""
 
 
@@ -278,7 +280,7 @@ def test_broken_settings_block_but_do_not_lose_a_prompt(space):
 def test_inside_the_context_engine_plugin(space, monkeypatch):
     monkeypatch.setenv("CONTEXT_ENGINE", "1")
     space.skill(space.project / ".claude", "deploy")
-    assert "/context-engine:approve deploy" in space.blocked("deploy")
+    assert "/context-engine:guard deploy approve" in space.blocked("deploy")
     (space.home / "guard.json").write_text('{"skills": false}')
     (space.project / ".claude/context-engine.json").write_text('{"guard": {"skills": false, "files": ["x.txt"]}}')
     assert space.blocked("deploy")
@@ -288,6 +290,177 @@ def test_inside_the_context_engine_plugin(space, monkeypatch):
     assert space.blocked("deploy") is None
     out = space.hook("UserPromptExpansion", command_name="context-engine:approve", command_args="x.txt").stdout
     assert "x.txt" in json.loads(out)["stopReason"] and use(space, space.project / "x.txt") is None
+
+
+# ---- /guard and /unguard
+
+def type_(space, text):
+    """What guard answers when a person types this."""
+    name, _, args = text.partition(" ")
+    out = json.loads(space.hook("UserPromptExpansion", command_name="guard:" + name.lstrip("/"), command_args=args).stdout)
+    assert out["continue"] is False
+    return out["stopReason"]
+
+
+@pytest.fixture
+def docs(space):
+    for name in ("docs/a.md", "docs/deep/b.md", "docs/node_modules/x.js", "other.md"):
+        (space.project / name).parent.mkdir(parents=True, exist_ok=True)
+        (space.project / name).write_text("1")
+    return space.project / "docs"
+
+
+@pytest.mark.parametrize("typed", ["docs", "docs/", "./docs", "'docs'", '"docs"', "\u2018docs\u2019", "docs approve", "'docs' approve", "approve docs", "DOCS/../docs"])
+def test_a_folder_is_put_on_guard_as_it_is_now(space, docs, typed):
+    if typed.startswith("DOCS"):
+        typed = str(docs)
+    assert "docs/: approved, 2 file(s). It is on guard now" in type_(space, "/guard " + typed)
+    assert use(space, docs / "a.md") is None and use(space, space.project / "other.md") is None
+    (docs / "a.md").write_text("2")
+    (docs / "new.md").write_text("1")
+    assert "/guard:guard docs/a.md approve" in use(space, docs / "a.md")
+    assert use(space, docs / "new.md") and use(space, docs, "Grep")
+    assert use(space, docs / "deep/b.md") is None and use(space, docs / "deep", "Grep") is None
+    assert use(space, docs / "node_modules/x.js") is None
+    assert "2 of 3 file(s) need approval" in type_(space, "/guard docs") and use(space, docs / "a.md")  # looking is not approving
+    assert "CHANGED: docs/, 2 of 3" in type_(space, "/guard")
+    assert "2 file(s) different" in type_(space, "/guard docs approve")
+    assert use(space, docs / "a.md") is None and use(space, docs, "Grep") is None
+    assert "on guard and approved" in type_(space, "/guard docs") and "approved: docs/, 3 file(s)" in type_(space, "/guard")
+
+
+def test_denied_until_approved(space, docs):
+    assert "docs/: denied" in type_(space, "/guard docs deny")
+    for path, tool in ((docs / "a.md", "Read"), (docs / "deep/b.md", "Edit"), (docs / "new.md", "Write"), (docs, "Grep"), (docs / "node_modules/x.js", "Read")):
+        assert "because you denied it" in use(space, path, tool)
+    link = space.project / "link"
+    link.symlink_to(docs)
+    assert use(space, link / "a.md")
+    assert "denied: docs/" in type_(space, "/guard") and "docs/: denied" in type_(space, "/guard docs")
+    assert "stays denied" in type_(space, "/guard all approve") + type_(space, "/approve all") and use(space, docs / "a.md")
+    assert "still denied, because docs/ is" in type_(space, "/guard docs/a.md approve") and use(space, docs / "a.md")
+    type_(space, "/guard docs approve")
+    assert use(space, docs / "a.md") is None and use(space, docs / "new.md", "Write") is None
+
+
+def test_a_file_denied_inside_a_folder_on_guard(space, docs):
+    type_(space, "/guard docs")
+    type_(space, "/guard docs/a.md deny")
+    assert use(space, docs / "a.md") and use(space, docs / "deep/b.md") is None
+    assert "1 of 2 file(s) need approval" in type_(space, "/guard docs")
+    assert "Still denied: docs/a.md" in type_(space, "/unguard docs") and use(space, docs / "a.md")
+    assert "docs/a.md: off guard" in type_(space, "/unguard docs/a.md") and use(space, docs / "a.md") is None
+
+
+def test_unguard_a_folder(space, docs):
+    type_(space, "/guard docs")
+    (docs / "a.md").write_text("2")
+    assert "still on guard, because docs/ is" in type_(space, "/unguard docs/a.md") and use(space, docs / "a.md")
+    assert "docs/: off guard." in type_(space, "/unguard 'docs'") and use(space, docs / "a.md") is None
+    assert "was not on guard itself" in type_(space, "/unguard docs")
+    type_(space, "/guard docs deny")
+    type_(space, "/unguard docs")
+    assert use(space, docs / "a.md") is None
+
+
+def test_unguard_says_what_the_settings_still_cover(space, docs):
+    (space.home / "guard.json").write_text('{"files": ["docs/"]}')
+    assert "2 file(s) in it still need approval" in type_(space, "/unguard docs") and use(space, docs / "a.md")
+
+
+def test_skills_with_the_new_commands(space):
+    path = space.skill(space.project / ".claude", "deploy")
+    assert "not approved" in type_(space, "/guard deploy") and "/guard:guard deploy approve" in space.blocked("deploy")
+    assert "approved, 2 file(s)" in type_(space, "/guard deploy approve") and space.blocked("deploy") is None
+    assert "denied" in type_(space, "/guard deploy deny") and "you denied it" in space.blocked("deploy")
+    assert "denied: deploy" in type_(space, "/guard")
+    assert "off guard" in type_(space, "/unguard deploy") and space.blocked("deploy") is None
+    (path / "SKILL.md").write_text("x")
+    assert space.blocked("deploy") is None and "off guard: deploy" in type_(space, "/guard")
+    assert "on guard now" in type_(space, "/guard deploy") and space.blocked("deploy") is None
+    (path / "SKILL.md").write_text("y")
+    assert "changed: SKILL.md" in space.blocked("deploy") and "changed: SKILL.md" in type_(space, "/guard deploy")
+
+
+def test_one_skill_on_guard_when_the_others_are_not(space):
+    (space.home / "guard.json").write_text('{"skills": false}')
+    one = space.skill(space.project / ".claude", "one")
+    two = space.skill(space.project / ".claude", "two")
+    assert "on guard now" in type_(space, "/guard one")
+    for path in (one, two):
+        (path / "scripts/run.sh").write_text("x")
+    assert space.blocked("one") and space.blocked("two") is None
+    assert use(space, one / "SKILL.md") is None  # its files can still be read
+    type_(space, "/guard two deny")
+    assert space.blocked("two")
+    type_(space, "/unguard one")
+    assert space.blocked("one") is None
+
+
+def test_a_skill_and_a_folder_with_the_same_name(space):
+    space.skill(space.project / ".claude", "docs")
+    (space.project / "docs").mkdir()
+    (space.project / "docs/a.md").write_text("1")
+    type_(space, "/guard docs/")
+    assert space.blocked("docs") and use(space, space.project / "docs/a.md") is None
+    (space.project / "docs/a.md").write_text("2")
+    type_(space, "/guard docs approve")
+    assert space.blocked("docs") is None and use(space, space.project / "docs/a.md")
+
+
+def test_names_with_spaces_and_the_whole_project(space):
+    path = space.project / "My notes/to do.md"
+    path.parent.mkdir()
+    path.write_text("1")
+    type_(space, "/guard My notes")
+    path.write_text("2")
+    assert '/guard:guard "My notes/to do.md" approve' in use(space, path)
+    type_(space, '/guard "My notes/to do.md" approve')
+    assert use(space, path) is None
+    type_(space, "/guard .")
+    (space.project / "new").write_text("1")
+    assert "./new approve" in use(space, space.project / "new")
+    type_(space, "/guard ./new approve")
+    assert use(space, space.project / "new") is None
+
+
+@pytest.mark.parametrize("typed", ["/guard nope", "/guard nope approve", "/guard nope deny", "/unguard nope", "/unguard", "/unguard all", "/guard all deny", "/guard approve", "/guard deny", "/guard .. deny"])
+def test_what_makes_no_sense_changes_nothing(space, docs, typed):
+    answer = type_(space, typed)
+    assert "othing was changed" in answer or "nothing was changed" in answer or "name what to" in answer
+    assert not (space.data / "guarded.json").exists()
+
+
+def test_a_project_cannot_take_anything_off_guard(space, docs):
+    (space.project / ".claude").mkdir()
+    (space.project / ".claude/guard.json").write_text('{"skills": false, "ignore": ["docs"], "skills_off": ["deploy"], "guarded": []}')
+    type_(space, "/guard docs")
+    (docs / "a.md").write_text("2")
+    assert use(space, docs / "a.md")
+
+
+def test_approve_does_not_put_anything_on_guard(space, docs):
+    assert "/guard:guard docs/" in type_(space, "/approve docs")
+    (docs / "a.md").write_text("2")
+    assert use(space, docs / "a.md") is None
+
+
+def test_what_changed_on_guard_is_marked(space, docs):
+    type_(space, "/guard docs")
+    prompt(space)
+    (docs / "a.md").write_text("2")
+    assert "changed: docs/a.md (needs approval)" in stop(space)
+
+
+def test_the_bundles_own_folders_are_not_on_guard_with_the_project(space, docs, monkeypatch):
+    monkeypatch.setenv("CONTEXT_ENGINE", "1")
+    note = space.project / ".context/a.md"
+    note.parent.mkdir()
+    note.write_text("1")
+    space.hook("UserPromptExpansion", command_name="context-engine:guard", command_args=".")
+    note.write_text("2")
+    (docs / "a.md").write_text("2")
+    assert use(space, note) is None and use(space, docs / "a.md")
 
 
 # ---- the record
