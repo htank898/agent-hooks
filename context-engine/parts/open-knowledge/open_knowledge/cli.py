@@ -34,7 +34,7 @@ class Run:
             raise ValueError(f"{self.root} is empty now. If it is a synced folder, check that it is connected.")
         for path in top.leftovers:
             if self.check:
-                self.stale.append(f"{path.relative_to(self.where.out)} is left over from a file that is gone")
+                self.stale.append(f"{path.relative_to(self.where.out).as_posix()} is left over from a file that is gone")
             else:
                 path.unlink()
                 _remove_empty(path.parent, self.where.out)
@@ -48,7 +48,7 @@ class Run:
         if not self.check:
             self.state = {"seen": self.seen, "unreadable": {self.rel(f.path): f.note for f in copied if f.note}}
             self.save()
-        self.strays = [str(p.relative_to(self.where.out)) for p in tree.strays(self.where, top)]
+        self.strays = [p.relative_to(self.where.out).as_posix() for p in tree.strays(self.where, top)]
         return folders
 
     def rel(self, path):
@@ -112,13 +112,13 @@ class Run:
     def index(self, folder):
         path, top = folder.index, folder.depth == 0
         if path.is_symlink():
-            self.warnings.append(f"{path.relative_to(self.where.out)}: is a link, so it was left alone")
+            self.warnings.append(f"{path.relative_to(self.where.out).as_posix()}: is a link, so it was left alone")
             return
         text = (okf.bundle(folder) if top else "") + okf.index(folder, str(self.root) if top else "")
         if path.is_file() and files.read(path) == text:
             return
         if self.check:
-            self.stale.append(f"{path.relative_to(self.where.out)} is out of date")
+            self.stale.append(f"{path.relative_to(self.where.out).as_posix()} is out of date")
             return
         path.parent.mkdir(parents=True, exist_ok=True)
         files.write(path, text)
@@ -185,7 +185,7 @@ def plan(where, download):
     secret = [f for f in every if f.kind == "secret"]
     if secret:
         print("Not read, because they look like secrets:")
-        print("\n".join(f"  {f.path.relative_to(where.root)}" for f in secret))
+        print("\n".join(f"  {f.path.relative_to(where.root).as_posix()}" for f in secret))
     return 0
 
 

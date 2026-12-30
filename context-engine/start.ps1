@@ -24,8 +24,8 @@ foreach ($try in 'python3', 'python', 'py -3') {
     $null | & $name @rest -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) {
         & $name @rest -B "$engine/run.py"
-        exit $LASTEXITCODE
+        [Environment]::Exit($LASTEXITCODE)  # after a plain exit, PowerShell itself would end with 1
     }
 }
 [Console]::Error.WriteLine('context-engine needs Python 3.10 or later, and found none. Install it from python.org, and start Claude Code again.')
-exit 1
+[Environment]::Exit(1)

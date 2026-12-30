@@ -52,7 +52,7 @@ class Base(unittest.TestCase):
         return code
 
     def snapshot(self):
-        return {str(p.relative_to(self.root)): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        return {p.relative_to(self.root).as_posix(): p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
 
     def text(self, path):
         return (self.context / path).read_text(encoding="utf-8")
@@ -63,7 +63,7 @@ class ContextTest(Base):
         return {k: v for k, v in self.snapshot().items() if not k.startswith(".context/")}
 
     def context_files(self):
-        return {str(p.relative_to(self.context)) for p in self.context.rglob("*") if p.is_file()
+        return {p.relative_to(self.context).as_posix() for p in self.context.rglob("*") if p.is_file()
                 and STATE not in p.relative_to(self.context).parts}
 
     def test_holds_only_markdown_and_leaves_originals_alone(self):
