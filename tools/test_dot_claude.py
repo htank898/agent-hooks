@@ -115,7 +115,7 @@ def test_file_guard(project):
 def test_skill_guard(project):
     skill = project.claude / "skills/file-layout/SKILL.md"
     done = project.run("UserPromptExpansion", command_name="skill-guard-approve", command_args="file-layout")
-    assert blocked(done, "approved")
+    assert any(json.loads(text or "{}").get("continue") is False and "approved, " in text for _, text in done)
     assert not blocked(project.tool("Skill", skill="file-layout"), "skill-guard")
     skill.write_text(skill.read_text() + "more\n")
     assert blocked(project.tool("Skill", skill="file-layout"), "/skill-guard-approve file-layout")
