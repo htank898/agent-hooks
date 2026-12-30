@@ -34,6 +34,7 @@ As part of context-engine they are `/context-engine:guard` and `/context-engine:
 
 - A folder on guard covers every file in it, also new ones. Files are approved one by one, so one changed file does not block the others. If Claude changes a file, that needs approval too.
 - Folders such as `node_modules` and `.git` are left out, unless you put them on guard themselves. In context-engine, so is `.context`.
+- A Markdown copy in `.context` follows its original: if `docs/plan.docx` is denied or needs approval, so does its copy. The pages about a denied folder are blocked too.
 - Quotes are optional. If a skill and a folder have the same name, the name means the skill and `docs/` the folder.
 - Only folders and files inside the project can be put on guard.
 
@@ -93,7 +94,8 @@ It leaves out `.git`, `__pycache__`, `node_modules`, `.venv`, `venv`, `.DS_Store
 
 - It tells you that something changed, not whether it is safe. Look before you approve.
 - A folder on guard suits things that rarely change. In one that Claude or recursive-research writes to, each change needs your approval before Claude can open that file again.
-- Claude can still search from a folder above one that is on guard or denied, and see lines from it.
+- Claude can still search from a folder above one that is on guard or denied, and see lines from it. The same goes for a search of all of `.context`.
+- The index page of a folder in `.context` shows how each document in it starts, or a description of it. It stays readable when only some files in that folder are denied or changed. Other pages there that sum up several folders can mention them too.
 - An agent with a shell can get around any hook. A listed file can still be read with a shell command, or turn up in a search of its folder.
 - Claude Code loads `CLAUDE.md` itself, so listing it does not keep it out. You are told that it changed.
 - "Changed during this turn" does not say by whom. It can be Claude, you, a sync app, another session or a hook. Two sessions in one project share the record, so one can be told of changes made in the other.

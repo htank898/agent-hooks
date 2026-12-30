@@ -11,6 +11,7 @@ import skills
 # The context-engine plugin contains guard, and keeps the settings of all its parts in one file.
 BUNDLED = os.environ.get("CONTEXT_ENGINE") == "1"
 OTHER_PARTS = (".context", ".recursive-research") if BUNDLED else ()  # folders the plugin itself writes to
+CONTEXT = ".context"
 SETTINGS = ("guard.json", "context-engine.json")
 CHOICES = ("guarded", "denied", "skills_on", "skills_off")
 LEFT_OUT = record.LEFT_OUT | set(OTHER_PARTS)
@@ -85,6 +86,37 @@ def both(path):
     """The path itself and what it links to. Either can be on guard."""
     path = pathlib.Path(os.path.abspath(path))
     return dict.fromkeys((path, path.resolve()))
+
+
+def originals(path):
+    """What a file or folder in a .context folder was made from. The parts of context-engine write copies there.
+
+    A copy has .md added to its name, more than once if the name was taken, so every name it can come from counts."""
+    for given in both(path):
+        for folder in (given, *given.parents):
+            root = context_root(folder)
+            if root:
+                parts = given.relative_to(folder).parts
+                own = root.joinpath(*parts)
+                if parts[:1] == ("recursive-research",):  # its page about each folder, in the same layout
+                    yield root.joinpath(*parts[1:])
+                if parts[:1] == ("memories",) and not (root / "memories").is_dir():  # agent-memory's notes
+                    return
+                yield own
+                while own.name.lower().endswith(".md"):
+                    own = own.with_name(own.name[:-3])
+                    yield own
+                return
+
+
+def context_root(folder):
+    """The folder that this context folder covers, or None if it is not one."""
+    state = folder / ".dot-context"
+    if folder.name.lower() == CONTEXT and state.is_dir():
+        return folder.parent
+    if folder.parent.name == ".dot-context" and (state / "source").is_file():  # for synced folders, in the home folder
+        return pathlib.Path((state / "source").read_text(encoding="utf-8").strip())
+    return None
 
 
 class Rules:
