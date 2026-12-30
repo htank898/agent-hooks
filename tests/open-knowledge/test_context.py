@@ -1,6 +1,6 @@
 """The context folder, and the hooks that keep it in order. Runs the real command and the real hook script.
 
-    python -m unittest discover tests/dot-context"""
+    python -m unittest discover tests/open-knowledge"""
 import contextlib
 import hashlib
 import io
@@ -18,9 +18,9 @@ from urllib.parse import unquote
 
 import sample
 
-PLUGIN = Path(__file__).resolve().parents[2] / "context-engine/parts/dot-context"
+PLUGIN = Path(__file__).resolve().parents[2] / "context-engine/parts/open-knowledge"
 sys.path.insert(0, str(PLUGIN))
-from dot_context import VERSION, cli, files, layout, tree
+from open_knowledge import VERSION, cli, convert, files, layout, tree
 
 HOOK = PLUGIN / "scripts" / "hook.py"
 STATE = ".dot-context"
@@ -267,13 +267,31 @@ class ContextTest(Base):
         self.context = layout.existing(self.root).out
         for path in self.context.rglob("*.md"):
             text = path.read_text().replace("dot-context copy v=2", "recursive-research copy v=1")
-            path.write_text(text.replace("<!-- Written by dot-context", "<!-- recursive-research:start pad=0 -->\n<!--"))
+            path.write_text(text.replace("<!-- Written by open-knowledge", "<!-- recursive-research:start pad=0 -->\n<!--"))
         shutil.rmtree(self.context / STATE)
         (self.context / ".recursive-research").mkdir()
         if self.context != out:
             out.parent.mkdir()
             self.context.rename(out)
         shutil.rmtree(self.home / STATE, ignore_errors=True)
+
+    def test_carries_on_from_dot_context(self):
+        self.run_it()
+        for path in self.context.rglob("*.md"):
+            path.write_text(path.read_text().replace("Written by open-knowledge", "Written by dot-context").replace(
+                'by: "open-knowledge/', 'by: "dot-context/'))
+        copy = self.text("suppliers/oven quote.pdf.md")
+        self.assertIn('by: "dot-context/', copy)
+        left = self.context / "gone/index.md"
+        left.parent.mkdir()
+        left.write_text("<!-- Written by dot-context, and replaced on the next run. -->\n")
+        with mock.patch("open_knowledge.convert.write_copy", wraps=convert.write_copy) as converted:
+            self.assertEqual(self.run_it(), 0, self.out)
+        self.assertEqual({call.args[0].name for call in converted.call_args_list}, {"broken.docx", "scan.pdf"}, "always tried again")
+        self.assertEqual(self.text("suppliers/oven quote.pdf.md"), copy)
+        self.assertFalse(left.exists())
+        self.assertIn("Written by open-knowledge", self.text("index.md"))
+        self.assertEqual(self.run_it("--check"), 0, self.out)
 
     def test_takes_over_from_recursive_research(self):
         self.older(self.context)

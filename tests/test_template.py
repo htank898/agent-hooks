@@ -120,5 +120,15 @@ def test_everything_stays_current(project):
 def test_the_readme_and_skills_fit_a_project_copy(project):
     readme = (project.root / "README.md").read_text()
     skills = {p.name for p in (project.root / ".claude/skills").iterdir()}
-    assert "five folders in `.claude/skills`" in readme and len(skills) == 5
+    assert "four folders in `.claude/skills`" in readme and len(skills) == 4
     assert not [p for p in (project.root / ".claude").rglob("SKILL.md") if "CLAUDE_PLUGIN_ROOT" in p.read_text()]
+
+
+def test_an_update_drops_the_old_skill_and_keeps_yours(project):
+    project.write(".claude/skills/dot-context/SKILL.md", "old")
+    project.write(".claude/skills/mine/SKILL.md", "mine")
+    project.write(".claude/context-engine.json", '{"off": []}')
+    subprocess.run([sys.executable, REPO / "tools/build_template.py", project.root], check=True)
+    assert {p.name for p in (project.root / ".claude/skills").iterdir()} >= {"mine", "open-knowledge"}
+    assert not (project.root / ".claude/skills/dot-context").exists()
+    assert (project.root / ".claude/context-engine.json").read_text() == '{"off": []}'

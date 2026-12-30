@@ -1,4 +1,4 @@
-# dot-context
+# open-knowledge
 
 Converts every document in a folder into Google's [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format), so that agents can read what is in Word, Excel, PowerPoint and PDF files. That format is plain Markdown with a few lines at the top that say what a file is and where it came from.
 
@@ -15,13 +15,13 @@ To have a README written for every folder as well, see [recursive-research](http
 
 ## Use it
 
-It comes with [context-engine](../../README.md), and also loads by itself with `claude --plugin-dir context-engine/parts/dot-context`.
+It comes with [context-engine](../../README.md), and also loads by itself with `claude --plugin-dir context-engine/parts/open-knowledge`.
 
 That is all. When a session starts in a project that has Word, Excel, PowerPoint, PDF or similar files, the hook converts everything and keeps it current from then on. The first time can take a few minutes, because it also installs the packages that read documents.
 
 To leave some files out, put names or path patterns in `.contextignore` at the top of the folder, one per line. A line with `*` turns it off for that project. In a git repository, add `.context/` to `.gitignore` unless you want the copies committed.
 
-`/dot-context` does the same for any other folder, or run the command yourself:
+`/open-knowledge` does the same for any other folder, or run the command yourself:
 
     python3 scripts/context.py ~/Documents/Bakery            # make it, or bring it up to date
     python3 scripts/context.py ~/Documents/Bakery --plan     # what it would cover. Changes nothing
@@ -51,7 +51,7 @@ A shell command can still open an original. Searching a context folder kept outs
 
 Out of the box, only documents such as Word files and PDFs are read through their copies. With this in `.claude/context-engine.json`, or in `~/.claude/context-engine.json` for all your projects, text files are too, so that `.context` is the one place Claude reads:
 
-    { "dot-context": { "only": true } }
+    { "open-knowledge": { "only": true } }
 
 | Claude tries to | What happens |
 | --- | --- |
@@ -77,7 +77,7 @@ The context folder is a bundle in version 0.3 of the format, so other tools that
         resource: "../../suppliers/oven%20quote.pdf"
         title: "oven quote.pdf"
         last_modified: "2026-11-02T09:30:00Z"
-    generated: { by: "dot-context/0.1.0", at: "2026-12-30T14:21:50Z" }
+    generated: { by: "open-knowledge/0.2.0", at: "2026-12-30T14:21:50Z" }
     ---
 
 The description is how the document starts, or the names of a workbook's sheets. If recursive-research has described the file, it is that description instead, and `tags` has its subjects. `generated` is when the contents were last copied. There is never a `verified` entry, because nobody has checked the copy. Keys that you add at the top of the first `index.md`, such as `license`, are kept.
@@ -102,12 +102,14 @@ OneDrive does not document any rule that skips names starting with a dot, and on
 
 Files that are only in the cloud are listed, but not read, because reading would download them. `--download` reads them too. Afterwards they can go back to the cloud, and the copies stay valid until the file changes.
 
-## Coming from recursive-research
+## Coming from dot-context or recursive-research
 
-Until its version 0.4, that plugin made the `.context` folder. This one carries on with what is there the next time a session starts in the folder. Descriptions that Claude wrote for each file are replaced, because no model is involved any more. A `.recursive-researchignore` file is still followed if there is no `.contextignore`.
+This tool was called dot-context. It carries on with what that made, without converting anything again. The folders `.context/.dot-context` and `~/.dot-context` and the marker at the top of each copy keep the old name, because recursive-research finds the copies by it.
+
+Until its version 0.4, recursive-research made the `.context` folder. This one carries on with what is there the next time a session starts in the folder. Descriptions that Claude wrote for each file are replaced, because no model is involved any more. A `.recursive-researchignore` file is still followed if there is no `.contextignore`.
 
 ## Test
 
     python3 -m venv /tmp/dev && /tmp/dev/bin/pip install --no-deps --require-hashes -r requirements.txt
     /tmp/dev/bin/pip install python-docx pyyaml reportlab
-    /tmp/dev/bin/python -m unittest discover ../../../tests/dot-context
+    /tmp/dev/bin/python -m unittest discover ../../../tests/open-knowledge

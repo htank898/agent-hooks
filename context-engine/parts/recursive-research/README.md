@@ -42,7 +42,7 @@ With the plugin installed, a folder you have run it on is updated in the backgro
 - It uses the model and the `--download` choice of your last run.
 - If a run fails, the next session start tells you why. It tries again after each reply.
 
-In a project where you have never run it, nothing starts. If dot-context has made copies there, you are told once that they could be described. To have the first run start by itself as well, in the [context-engine](https://github.com/htank898/context-engineering-tools) bundle put `"recursive-research": {"start": true}` in `context-engine.json`. It then runs in every project the setting covers, on your account, so in your home folder that means all of them. It never does so in a synced folder, or with more than 1,000 files or folders.
+In a project where you have never run it, nothing starts. If open-knowledge has made copies there, you are told once that they could be described. To have the first run start by itself as well, in the [context-engine](https://github.com/htank898/context-engineering-tools) bundle put `"recursive-research": {"start": true}` in `context-engine.json`. It then runs in every project the setting covers, on your account, so in your home folder that means all of them. It never does so in a synced folder, or with more than 1,000 files or folders.
 
 `--no-auto` turns it off for a folder. The choices are kept in `~/.recursive-research`.
 
@@ -62,7 +62,7 @@ If the guard plugin from [context-engineering-tools](https://github.com/htank898
 - `Resume.docx`, `Resume (2).docx` and `Resume copy.docx` share one line, so that versions do not crowd out the rest. Files with exactly the same text are sent to Claude once.
 - A file that fits no topic is listed at the end of `topics/index.md`. A folder with fewer than five described files gets no topics.
 
-The [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) has tags, but no page for them, so these are ordinary pages in it, of type `Topic` and `Glossary`, and `topics/index.md` is an index as it describes. dot-context also puts the tags and descriptions in its own pages.
+The [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format) has tags, but no page for them, so these are ordinary pages in it, of type `Topic` and `Glossary`, and `topics/index.md` is an index as it describes. open-knowledge also puts the tags and descriptions in its own pages.
 
 ## What it costs
 
@@ -74,11 +74,11 @@ Version 0.6 asks for more about each file than before, so a folder from an earli
 
 The same guide to each folder is also written to `.context/recursive-research`, in the same layout, so an agent can find its way from there alone. Ordinary code makes these copies, without another Claude session. They leave out what people wrote in their own READMEs. Links lead to the Markdown copy of a file where there is one, and to the original otherwise. The pages follow the [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format), like the rest of `.context`.
 
-In a synced folder, such as one from SharePoint, there is a copy only if dot-context is in use, because that keeps the context folder where nothing uploads it.
+In a synced folder, such as one from SharePoint, there is a copy only if open-knowledge is in use, because that keeps the context folder where nothing uploads it.
 
 ## Word, Excel, PowerPoint and PDF files
 
-This tool reads text. For documents it reads the Markdown copies in a `.context` folder, which a separate plugin makes and keeps current: [dot-context](https://github.com/htank898/context-engineering-tools/tree/main/hooks/dot-context). Run that first, and each README describes the documents and links to both versions. Without a current copy, a document is listed as not read.
+This tool reads text. For documents it reads the Markdown copies in a `.context` folder, which a separate plugin makes and keeps current: [open-knowledge](https://github.com/htank898/context-engineering-tools/tree/main/context-engine/parts/open-knowledge). Run that first, and each README describes the documents and links to both versions. Without a current copy, a document is listed as not read.
 
 ## How it works
 
@@ -112,7 +112,7 @@ To skip more, put names or path patterns in `.recursive-researchignore` at the t
 
 ## Coming from version 0.3
 
-This tool no longer makes Markdown copies or a `.context` folder, and no longer needs uv. The next run removes the copies it once put beside your documents, except any you edited. An existing `.context` folder is taken over by [dot-context](https://github.com/htank898/context-engineering-tools/tree/main/hooks/dot-context).
+This tool no longer makes Markdown copies or a `.context` folder, and no longer needs uv. The next run removes the copies it once put beside your documents, except any you edited. An existing `.context` folder is taken over by [open-knowledge](https://github.com/htank898/context-engineering-tools/tree/main/context-engine/parts/open-knowledge).
 
 ## Test
 

@@ -21,7 +21,7 @@ MAX_PAGE_TERMS = 150
 MAX_LINKS = 4
 FOLDER = "topics"
 GLOSSARY = "glossary"
-NOTES = ".descriptions.json"  # for dot-context, which puts them in the pages it writes
+NOTES = ".descriptions.json"  # for open-knowledge, which puts them in the pages it writes
 VERSION = re.compile(r"(?: ?\((\d+)\)| copy(?: (\d+))?)$")
 
 

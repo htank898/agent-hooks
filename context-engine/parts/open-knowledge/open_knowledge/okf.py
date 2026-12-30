@@ -11,7 +11,8 @@ from urllib.parse import quote
 from . import VERSION, convert, files
 
 SPEC_VERSION = "0.3"
-WRITTEN = "<!-- Written by dot-context, and replaced on the next run. -->"
+WRITTEN = "<!-- Written by open-knowledge, and replaced on the next run. -->"
+WRITTEN_BEFORE = "<!-- Written by dot-context, and replaced on the next run. -->"
 # In the context folder, if the recursive-research plugin wrote them. Claude's words, which this tool only passes on.
 DESCRIBED = "recursive-research"
 GUIDE, GLOSSARY, NOTES = "README.md", "glossary.md", ".descriptions.json"
@@ -70,7 +71,7 @@ def concept(file, said):
 
 
 def is_ours(text):
-    return WRITTEN in text
+    return WRITTEN in text or WRITTEN_BEFORE in text
 
 
 def index(folder, source, notes, root):
@@ -167,4 +168,4 @@ def _time(stamp=None):
 
 
 def _actor():
-    return f"dot-context/{VERSION}"
+    return f"open-knowledge/{VERSION}"

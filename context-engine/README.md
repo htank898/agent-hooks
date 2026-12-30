@@ -5,7 +5,7 @@ One Claude Code plugin that keeps a project's context current and readable for a
 | Part | What it does | Calls a model |
 | --- | --- | --- |
 | [guard](parts/guard/README.md) | Keeps a hash of every file, tells you what changed, and blocks skills until you approve them | no |
-| [dot-context](parts/dot-context/README.md) | Copies every Word, Excel, PowerPoint, PDF and text file into `.context` as Markdown, in Open Knowledge Format | no |
+| [open-knowledge](parts/open-knowledge/README.md) | Copies every Word, Excel, PowerPoint, PDF and text file into `.context` as Markdown, in Open Knowledge Format | no |
 | [recursive-research](parts/recursive-research/README.md) | Describes every folder, from the deepest up, sorts the files by topic, makes a glossary, and redoes only the folders that changed and those above them | yes, Haiku by default |
 | [agent-memory](parts/agent-memory/README.md) | Reminds the agent of what it learned about you and the project | no |
 
@@ -34,7 +34,7 @@ If you have guard, skill-guard, agent-memory or recursive-research installed as 
 
 Claude Code starts the hooks of an event all at once. These parts build on each other, so one script, `run.py`, runs them in order and gives one answer.
 
-| When | guard | dot-context | recursive-research | agent-memory |
+| When | guard | open-knowledge | recursive-research | agent-memory |
 | --- | --- | --- | --- | --- |
 | A session starts | updates the record of changes | updates the copies | describes what changed, in the background | |
 | You send a message | tells you and Claude what changed since the last turn | | | lists the notes, or reminds of them |
@@ -52,13 +52,13 @@ All optional, in `~/.claude/context-engine.json` for every project, or `.claude/
     {
       "off": ["agent-memory"],
       "guard": { "files": ["AGENTS.md"] },
-      "dot-context": { "only": false },
+      "open-knowledge": { "only": false },
       "recursive-research": { "model": "haiku", "auto": true, "start": false }
     }
 
 `off` turns parts off. Each part's README has its settings. The project's file wins, except that it can't turn guard off or loosen it, because then a repository you clone could. To leave documents out, use `.contextignore`.
 
-`"only": true` keeps Claude in `.context`: it can no longer read or search a document or text file outside it, and is sent to the copy instead. [How far that goes](parts/dot-context/README.md#reading-only-the-context-folder).
+`"only": true` keeps Claude in `.context`: it can no longer read or search a document or text file outside it, and is sent to the copy instead. [How far that goes](parts/open-knowledge/README.md#reading-only-the-context-folder).
 
 `"start": true` also makes the first description of a project start by itself. That sends text from its files to Claude and uses your account, so it is off until you ask for it.
 
