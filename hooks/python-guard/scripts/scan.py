@@ -17,7 +17,7 @@ PLUGIN = pathlib.Path(__file__).resolve().parent.parent
 POLICY = ".claude/python-guard.json"
 # This repo's own hooks, when they were dragged into a project. They are not that project's code.
 HOOK_FOLDERS = tuple(f".claude/hooks/{name}/" for name in (
-    "agent-memory", "auto-lint", "citation-guard", "file-guard", "python-guard", "recursive-research", "rust-guard", "skill-guard"))
+    "agent-memory", "auto-lint", "citation-guard", "file-guard", "guard", "python-guard", "recursive-research", "rust-guard"))
 CONFIG = json.loads((PLUGIN / "config/defaults.json").read_text(encoding="utf-8"))
 RUFF_VERSION = "0.17.8"
 NOT_IN_TESTS = {"S104", "S108", "S113", "missing-timeout", "log-injection"}

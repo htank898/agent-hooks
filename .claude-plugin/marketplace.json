@@ -31,9 +31,9 @@
       "description": "Hooks that keep files in the folder layout you choose: ACE, PARA, Johnny Decimal, Zettelkasten, data science or your own"
     },
     {
-      "name": "skill-guard",
-      "source": "./hooks/skill-guard",
-      "description": "Hooks that block a skill when its files have changed since you approved it"
+      "name": "guard",
+      "source": "./hooks/guard",
+      "description": "Hooks that record a hash of every file in your project, and block skills and files you choose until you approve them"
     },
     {
       "name": "recursive-research",
@@ -45,5 +45,8 @@
       "source": "./hooks/agent-memory",
       "description": "Hooks and a skill that keep an agent reminded of its memories and thoughts, kept privately in the .context folder"
     }
-  ]
+  ],
+  "renames": {
+    "skill-guard": "guard"
+  }
 }

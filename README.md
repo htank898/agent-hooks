@@ -1,6 +1,6 @@
 # context-engineering-tools
 
-Claude Code hooks, plugins and skills for context engineering. They stop an agent from inventing citations, writing insecure Python or Rust, using a skill that changed after you approved it, or putting files in the wrong place, they make folders of documents readable by agents, and they remind an agent of what it has learned about you.
+Claude Code hooks, plugins and skills for context engineering. They stop an agent from inventing citations, writing insecure Python or Rust, using a skill or file you have not approved, or putting files in the wrong place, they make folders of documents readable by agents, and they remind an agent of what it has learned about you.
 
 ## Hooks
 
@@ -13,7 +13,7 @@ The coding and file plugins use linters, patterns, path rules and registry looku
 | [auto-lint](hooks/auto-lint/README.md) | Running formatters and linters whenever Claude finishes: JavaScript, TypeScript, Go, Python, Rust, Ruby, PHP, shell and C/C++ |
 | [citation-guard](hooks/citation-guard/README.md) | Stopping a research agent from inventing citations: every claim is a direct quote, checked against the source |
 | [file-guard](hooks/file-guard/README.md) | Keeping an agent's files in a folder layout you choose: ACE, PARA, Johnny Decimal, Zettelkasten, data science or your own |
-| [skill-guard](https://github.com/htank898/skill-guard) | Blocking a skill whose files changed after you approved it |
+| [guard](hooks/guard/README.md) | Recording a hash of every file in your project, and blocking new or changed skills, and any files you choose, until you approve them |
 | [agent-memory](hooks/agent-memory/README.md) | Keeping an agent reminded of its memories and thoughts about you and the project, stored privately in `.context` |
 
 ## Command line tools
@@ -52,7 +52,7 @@ To take all of them, from a clone of this repo and into a project without a `.cl
 
 What differs from the plugins:
 
-- No plugin name goes in front: `/file-layout` instead of `/file-guard:file-layout`, `cited-researcher` instead of `citation-guard:cited-researcher`, and `/approve` instead of `/skill-guard:approve`.
+- No plugin name goes in front: `/file-layout` instead of `/file-guard:file-layout`, `cited-researcher` instead of `citation-guard:cited-researcher`, and `/approve` instead of `/guard:approve`.
 - To update a hook, replace its folder.
 - The scripts are inside your project, where an agent that is allowed to edit files can change them. A plugin's scripts are stored outside it.
 - The commands in `settings.json` need `sh`. On Windows that means Git Bash.
@@ -64,7 +64,7 @@ What differs from the plugins:
     claude plugin install auto-lint --marketplace htank898/context-engineering-tools
     claude plugin install citation-guard --marketplace htank898/context-engineering-tools
     claude plugin install file-guard --marketplace htank898/context-engineering-tools
-    claude plugin install skill-guard --marketplace htank898/skill-guard
+    claude plugin install guard --marketplace htank898/context-engineering-tools
     claude plugin install recursive-research --marketplace htank898/context-engineering-tools
     claude plugin install agent-memory --marketplace htank898/context-engineering-tools
 
@@ -74,4 +74,4 @@ Run these in a terminal. They need Claude Code 2.1.292 or later. If you added th
 
 A hook's folder is also its plugin. The events it runs on are in its `.claude-plugin/plugin.json`. After changing those, run `python3 tools/build_settings.py`. Tests are in `tests`.
 
-skill-guard is developed in [its own repo](https://github.com/htank898/skill-guard), and `hooks/skill-guard` is a copy of the folder there.
+guard began as [skill-guard](https://github.com/htank898/skill-guard), which covers skills only and leaves skills you never approved alone. Use one of the two, not both.

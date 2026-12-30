@@ -122,11 +122,11 @@ def test_file_guard(project):
     assert blocked(project.write("stray.md", "x"), "file-guard")
 
 
-def test_skill_guard(project):
+def test_guard(project):
     skill = project.claude / "skills/file-layout/SKILL.md"
     done = project.run("UserPromptExpansion", command_name="approve", command_args="file-layout")
     assert any(json.loads(text or "{}").get("continue") is False and "approved, " in text for _, text in done)
-    assert not blocked(project.tool("Skill", skill="file-layout"), "skill-guard")
+    assert not blocked(project.tool("Skill", skill="file-layout"), "guard blocked")
     skill.write_text(skill.read_text() + "more\n")
     assert blocked(project.tool("Skill", skill="file-layout"), "/approve file-layout")
 
@@ -146,7 +146,7 @@ def test_agent_memory(project):
     assert (project.root / ".context/memories/.gitignore").is_file()
     shutil.rmtree(project.claude / "hooks/agent-memory")
     shutil.rmtree(project.claude / "skills/agent-memory")
-    assert set(project.run("UserPromptSubmit", prompt="hi")) == {(0, "")}
+    assert not any("Memories:" in text for _, text in project.run("UserPromptSubmit", prompt="hi"))
 
 
 def test_recursive_research_starts(project):
