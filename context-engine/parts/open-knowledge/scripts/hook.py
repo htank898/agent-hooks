@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Keep a context folder current and structured correctly, and have agents read it instead of the originals. Calls no model.
 
-It sets itself up in a project that holds documents. It leaves a context folder alone that came from somewhere else."""
+It sets itself up in a project that holds documents. It leaves a context folder alone that came from somewhere else.
+With the "only" setting, agents are kept from reading text files outside the context folder too."""
+import contextlib
+import glob
 import json
 import os
+import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -16,6 +21,17 @@ from open_knowledge import convert, files, layout, okf, tree
 SYNC_SECONDS = 100
 FIRST_SECONDS = 570  # the first time, the packages are installed and every document is new
 MAX_NAMED = 20
+# Shell commands that show what is in the files they are given. A best effort: a script can read anything.
+READERS = {"cat", "bat", "batcat", "tac", "nl", "head", "tail", "less", "more", "sed", "awk", "gawk", "cut", "sort", "uniq",
+           "grep", "egrep", "fgrep", "rg", "ag", "strings", "xxd", "od", "hexdump", "pdftotext", "pandoc", "docx2txt",
+           "antiword", "catdoc", "textutil", "soffice", "libreoffice", "markitdown", "unzip", "zcat", "jq", "column", "fold"}
+PREFIXES = {"sudo", "command", "time", "nice", "env", "xargs", "nohup", "exec"}
+SEARCHES = {"grep", "egrep", "fgrep", "rg", "ag"}
+
+
+def only():
+    """Whether agents may read nothing but the context folder, where a file has a copy there."""
+    return json.loads(os.environ.get("CONTEXT_ENGINE_SETTINGS") or "{}").get("only") is True
 
 
 def main():
@@ -28,6 +44,8 @@ def main():
     if event["hook_event_name"] == "Stop":
         return stop(cwd, event.get("stop_hook_active"))
     given = event["tool_input"]
+    if event["tool_name"] in ("Bash", "Grep"):
+        return (shell(cwd, given.get("command", "")) if event["tool_name"] == "Bash" else search(cwd, given)) if only() else None
     path, where = locate(cwd, given.get("file_path") or given.get("notebook_path"))
     if not where:
         return None
@@ -81,7 +99,9 @@ def start(cwd):
         f"The documents in {where.root} have Markdown copies in {where.out}, in the same layout. {note} "
         f"Start at {where.start}, and read and search in {where.out} by its full path, because a plain "
         "search skips hidden folders. Do not convert Word, Excel, PowerPoint or PDF files yourself to read them. "
-        "Make changes in the originals, never in the copies.")}}
+        "Make changes in the originals, never in the copies."
+        + (" In this project you read documents and text files only there. Reading or searching the originals is refused, and "
+           "points you to the copy. Code and other files without a copy are read where they are." if only() else ""))}}
 
 
 def to_set_up(cwd):
@@ -97,7 +117,7 @@ def to_set_up(cwd):
         where = layout.choose(root, False)
     except layout.LayoutError:
         return None  # a .context folder from another tool
-    return where if tree.has_documents(where) else None
+    return where if tree.has_documents(where, text=only()) else None
 
 
 def problems(where, found):
@@ -168,11 +188,11 @@ def after(cwd, calls):
 
 
 def current_copy(where, path):
-    """The up to date copy of an Office file or PDF, or None."""
+    """The up to date copy of an Office file or PDF, or None. In the "only" mode also of a text file."""
     if not path.is_file():
         return None
     file = tree.find(where, path)
-    return file.copy if file and file.kind == "convert" and refresh(where, file) else None
+    return file.copy if file and (file.kind == "convert" or only()) and file.copy and refresh(where, file) else None
 
 
 def read_original(where, path, given):
@@ -183,6 +203,104 @@ def read_original(where, path, given):
         return None
     extra = " To see how pages of it look, read it with the pages parameter." if path.suffix.lower() == ".pdf" else ""
     return deny(f"Read the Markdown copy instead: {copy}. It is up to date.{extra}")
+
+
+def search(cwd, given):
+    """A search with the Grep tool. Outside the context folder it would show the originals."""
+    path, where = locate(cwd, given.get("path") or ".")
+    if where and path.is_file() and (copy := outside_copy(where, path)):
+        return deny(f"Search the Markdown copy instead: {copy}. It is up to date.")
+    folder = mirrored(cwd, given.get("path") or ".", [given.get("glob") or "", given.get("type") or ""])
+    return deny(f"Search {folder} instead, which has a copy of every document and text file. To search code, give a type "
+                'or a glob, such as "*.py".') if folder else None
+
+
+def outside_copy(where, path):
+    """The current copy of an original. None for what is in the context folder already."""
+    return None if where.out == path or where.out in path.parents else current_copy(where, path)
+
+
+def mirrored(base, name, kinds):
+    """The context folder's version of a folder that someone is about to search, if the search would show originals.
+
+    kinds are the file patterns or types it is limited to. If none of those has copies, such as for code, it may go on."""
+    kinds = [k.lower() for kind in kinds for k in re.findall(r"\w+", kind.rpartition(".")[2])]
+    if kinds and not any(f".{k}" in convert.SUFFIXES | convert.TEXT or k == "markdown" for k in kinds):
+        return None
+    path, where = locate(base, name)
+    if not where or not path.is_dir() or where.out == path or where.out in path.parents:
+        return None
+    folder = where.out / path.relative_to(where.root)
+    return folder if folder.is_dir() else None  # otherwise nothing in it was copied
+
+
+def shell(cwd, command):
+    """A shell command that plainly reads or searches originals. What a script reads is not seen here."""
+    try:
+        words = shlex.shlex(re.sub(r"<<-?\s*(['\"]?)(\w+)\1.*?\n\2\b", "", command, flags=re.DOTALL).replace("\n", " ; "),
+                            posix=True, punctuation_chars=True)
+        words.commenters = ""
+        words = list(words)
+    except ValueError:
+        return None  # not something this can take apart
+    found, folders, part, base = [], [], [], cwd
+    for word in [*words, ";"]:
+        if not set(word) <= set("|;&()"):
+            part.append(word)
+            continue
+        while part and (part[0] in PREFIXES or re.match(r"\w+=", part[0])):
+            part = part[1:]
+        if part[:1] == ["cd"] and len(part) == 2:
+            base = base / Path(part[1]).expanduser()
+        elif part:
+            with contextlib.suppress(OSError, ValueError):  # not a path at all, such as a long pattern
+                names, kinds = arguments(part)
+                paths = [p for name in names for p in glob.glob(str(base / Path(name).expanduser()))
+                         or [str(base / Path(name).expanduser())]]
+                found += [p for p in paths if Path(p).is_file()]
+                if kinds is not None:
+                    folders += [f for p in (paths or [str(base)]) if (f := mirrored(base, p, kinds))]
+        part = []
+    if folders:
+        return deny(f"Search {folders[0]} instead, which has a copy of every document and text file. To search code, limit it "
+                    'to that, such as with --include="*.py" for grep or -g "*.py" for rg.')
+    copies = []
+    for name in list(dict.fromkeys(found))[:MAX_NAMED]:
+        path, where = locate(base, name)
+        if where and (copy := outside_copy(where, path)):
+            copies.append(f"- {path}: {copy}")
+    if not copies:
+        return None
+    return deny("In this project, documents and text files are read only through their Markdown copies, which are up to date. "
+                "Run the command on these instead:\n" + "\n".join(copies))
+
+
+def arguments(part):
+    """The paths that this one command would show, and for a search of whole folders, the kinds of file it is limited to."""
+    name, flags = Path(part[0]).name, [w for w in part[1:] if w.startswith("-")]
+    # An edit in place shows nothing.
+    if name not in READERS or (name == "sed" and any(re.match(r"-[a-zA-Z]*i|--in-place", f) for f in flags)):
+        return [], None
+    names, kinds, skip = [], [], ""
+    for word in part[1:]:
+        if skip:
+            kinds += [word] if skip == "kind" else []
+            skip = ""
+        elif set(word) <= set("<>&"):
+            skip = "target" if ">" in word else ""
+        elif word in ("-g", "--glob", "-t", "--type", "--include"):
+            skip = "kind"
+        elif found := re.match(r"(?:--include|--glob|--type)=(.+)|-[gt](.+)", word):
+            kinds += [found[1] or found[2]] if name in SEARCHES else []
+        elif not word.startswith("-"):
+            names.append(word)
+    if name not in SEARCHES:
+        return names, None
+    # Without -e or -f, the first word of a search is what to look for.
+    if not any(re.match(r"-[a-zA-Z]*[ef]|--regexp|--file", f) for f in flags):
+        names = names[1:]
+    whole = name in ("rg", "ag") or any(re.match(r"-[a-zA-Z]*[rR]|--(dereference-)?recursive", f) for f in flags)
+    return names, kinds if whole else None
 
 
 def read_copy(cwd, where, path):

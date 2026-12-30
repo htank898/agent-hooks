@@ -6,7 +6,7 @@ A `.claude` folder that keeps a project's context current and readable for Claud
 | --- | --- |
 | guard | Keeps a hash of every file, says what changed, and blocks skills until you approve them |
 | open-knowledge | Copies Word, Excel, PowerPoint, PDF and text files into `.context` as Markdown |
-| recursive-research | Describes every folder, and redoes only what changed and the folders above it |
+| recursive-research | Describes every folder, sorts the files by topic, makes a glossary, and redoes only what changed and the folders above it |
 | agent-memory | Reminds Claude of what it learned about you and the project |
 
 ## Start
@@ -16,7 +16,7 @@ You need Claude Code 2.1.295 or later, signed in, and Python 3.10 or later as `p
 1. Choose **Use this template** on GitHub and clone the result. Or copy `.claude` into your project. If it has a `.claude/settings.json` already, add what is under `"hooks"` and `"permissions"` here to it.
 2. Open the folder in Claude Code and type `/approve all`. Skills are blocked until you do, including the ones in here and the ones you already have.
 3. Add your files, in any layout. The first session with documents downloads about 250 MB of packages that read them, once per computer.
-4. To have the folders described, ask Claude to run recursive-research on the project. That sends text from your files to Claude and uses your account, so the first run is yours to start. After that it stays up to date by itself.
+4. To have the folders described, ask Claude to run recursive-research on the project. That sends text from your files to Claude and uses your account, so the first run is yours to start, or set `start` below. After that it stays up to date by itself.
 
 Then replace this README with your own.
 
@@ -29,7 +29,7 @@ Then replace this README with your own.
       skills/                how Claude uses them
     .context/                made by the hooks. Claude starts reading at index.md
       memories/              Claude's notes about you and the project. Git skips these
-      recursive-research/    the description of each folder
+      recursive-research/    the description of each folder, topics/ and glossary.md
 
 `.context` is in `.gitignore`, because it is made again from your files. If you copied only `.claude`, add it to yours.
 
@@ -40,10 +40,15 @@ Everything is optional. Put it in `.claude/context-engine.json`, or in `~/.claud
     {
       "off": ["agent-memory"],
       "guard": { "files": ["AGENTS.md"] },
-      "recursive-research": { "model": "haiku", "auto": true }
+      "open-knowledge": { "only": false },
+      "recursive-research": { "model": "haiku", "auto": true, "start": false }
     }
 
 `off` turns parts off, and `files` lists files that also need your approval. guard can be turned off only in the file in your home folder, so that a project you download can't do it. To leave documents out of `.context`, list them in a `.contextignore` file.
+
+`"only": true` keeps Claude in `.context`: it can no longer read or search a document or text file outside it, and is sent to the copy instead. [How far that goes](https://github.com/htank898/context-engineering-tools/tree/main/context-engine/parts/open-knowledge#reading-only-the-context-folder).
+
+`"start": true` also makes the first description of a project start by itself. That sends text from its files to Claude and uses your account, so it is off until you ask for it.
 
 [More about each part](https://github.com/htank898/context-engineering-tools/tree/main/context-engine)
 

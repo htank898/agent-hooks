@@ -43,9 +43,26 @@ They leave a `.context` folder alone that came with a download or from another t
 | Claude writes or edits in `.context` | Blocked, and pointed to the original |
 | Claude finishes | `.context` is put in order again, whatever a shell command did to it or to the originals. If there is a new file in it that does not belong, Claude is sent back once to move it |
 
-**Structured correctly** means that `.context` holds one copy per document and one `index.md` per folder and nothing else, that each copy matches its original and was not edited, and that the frontmatter is right. Files that this tool did not write are reported, never deleted. Two folders in it belong to other plugins and are left alone: `memories`, for an agent's own notes ([agent-memory](../agent-memory/README.md)), and `recursive-research`, for the READMEs that Claude writes ([recursive-research](https://github.com/htank898/recursive-research)). The top `index.md` links to the first of those READMEs.
+**Structured correctly** means that `.context` holds one copy per document and one `index.md` per folder and nothing else, that each copy matches its original and was not edited, and that the frontmatter is right. Files that this tool did not write are reported, never deleted. Two folders in it belong to other plugins and are left alone: `memories`, for an agent's own notes ([agent-memory](../agent-memory/README.md)), and `recursive-research`, for the READMEs that Claude writes ([recursive-research](https://github.com/htank898/recursive-research)). The top `index.md` lists the topics and the glossary it found, and the pages here use its descriptions and tags. Those are Claude's words, passed on for as long as the file has not changed since.
 
 A shell command can still open an original. Searching a context folder kept outside the project follows the usual permission rules.
+
+## Reading only the context folder
+
+Out of the box, only documents such as Word files and PDFs are read through their copies. With this in `.claude/context-engine.json`, or in `~/.claude/context-engine.json` for all your projects, text files are too, so that `.context` is the one place Claude reads:
+
+    { "open-knowledge": { "only": true } }
+
+| Claude tries to | What happens |
+| --- | --- |
+| Read a document or text file outside `.context` | Refused, and pointed to the copy. The copy is made or updated first, so a file that was added a moment ago is not a dead end |
+| Search outside `.context` | Refused, and pointed to the same folder in `.context`. A search limited to code, such as `--include="*.py"`, goes on |
+| Show or search originals with a shell command such as `cat`, `head`, `sed` or `grep` | The same |
+| Read code, settings or a picture, which have no copy, or a document that can't be converted | Nothing changes |
+| Look at pages of a PDF, by asking for them by number | Nothing changes, because a copy has only the text |
+| Edit or write an original | Nothing changes. Changes belong there, and the copy follows |
+
+It is there to keep the context small, not to keep anything secret. A script, `find -exec` or a program that Claude writes can still read an original. In this mode a project with only text files gets a `.context` folder as well.
 
 ## Open Knowledge Format
 
@@ -63,7 +80,7 @@ The context folder is a bundle in version 0.3 of the format, so other tools that
     generated: { by: "open-knowledge/0.2.0", at: "2026-12-30T14:21:50Z" }
     ---
 
-The description is how the document starts, or the names of a workbook's sheets. `generated` is when the contents were last copied. There is never a `verified` entry, because nobody has checked the copy. Keys that you add at the top of the first `index.md`, such as `license`, are kept.
+The description is how the document starts, or the names of a workbook's sheets. If recursive-research has described the file, it is that description instead, and `tags` has its subjects. `generated` is when the contents were last copied. There is never a `verified` entry, because nobody has checked the copy. Keys that you add at the top of the first `index.md`, such as `license`, are kept.
 
 ## What gets copied
 
