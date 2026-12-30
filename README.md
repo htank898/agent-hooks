@@ -25,9 +25,9 @@ This one comes with two skills, and also runs without Claude Code's plugin syste
 
 ## Benchmark
 
-[contextbench](tools/contextbench/README.md) tells you whether your context engineering is working. It runs the same prompts against two sets of context, or the same tasks in two whole setups, such as a project with and without its hooks, and compares quality, tokens, cost and time. It is a command with a local web app, not a plugin:
+[contextbench](https://github.com/htank898/contextbench), in its own repository, tells you whether your context engineering is working. It runs the same prompts against two sets of context, or the same tasks in two whole setups, such as a project with and without its hooks, and compares quality, tokens, cost and time. It is a command with a local web app, not a plugin:
 
-    uv tool install "contextbench[convert] @ git+https://github.com/htank898/context-engineering-tools#subdirectory=tools/contextbench"
+    uv tool install "contextbench[convert] @ git+https://github.com/htank898/contextbench"
     contextbench ui
 
 ## Install
