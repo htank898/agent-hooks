@@ -127,7 +127,7 @@
         ]
       },
       {
-        "matcher": "Read|Glob|Grep|Write|Edit|NotebookEdit",
+        "matcher": "Read|Write|Edit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
@@ -260,6 +260,17 @@
             "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-guard\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-guard/scripts/guard.py\"",
             "timeout": 60,
             "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -d \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research\" ] || exec python3 -B \"$CLAUDE_PROJECT_DIR/.claude/hooks/recursive-research/scripts/context_hook.py\"",
+            "timeout": 120
           }
         ]
       }

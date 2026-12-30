@@ -1,16 +1,15 @@
 ---
 name: recursive-research
 description: Make a folder of files readable by agents. Copies Word, Excel, PowerPoint and PDF files into Markdown and writes a README at every level, from the deepest folder up. Use when asked to document, map, index or prepare a folder for AI use, to set up or refresh a .context folder for SharePoint or other shared documents, to bring those READMEs up to date, or to find something in a folder that has them.
-argument-hint: "[folder]"
 ---
 
 # Recursive research
 
 The command does the work. It walks the folder in a fixed order, starts one fresh headless Claude session per folder, and rolls the notes up to the top. Do not write or edit the READMEs or the Markdown copies yourself.
 
-    uvx --from "${CLAUDE_PROJECT_DIR}/.claude/hooks/recursive-research" recursive-research FOLDER
+    uv run --locked --isolated --no-dev --no-editable --no-python-downloads --project "${CLAUDE_PROJECT_DIR}/.claude/hooks/recursive-research" recursive-research FOLDER
 
-It needs [uv](https://docs.astral.sh/uv/) and a signed-in `claude` command.
+It needs [uv](https://docs.astral.sh/uv/), Python 3.10 or later and a signed-in `claude` command.
 
 ## Document a folder
 
