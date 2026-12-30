@@ -142,7 +142,7 @@ def stop(cwd, again):
 def strays(where):
     if not where.root.is_dir():
         return []
-    return [str(p.relative_to(where.out)) for p in tree.strays(where, tree.scan(where))]
+    return [p.relative_to(where.out).as_posix() for p in tree.strays(where, tree.scan(where))]
 
 
 def accept(where, found):

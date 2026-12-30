@@ -11,7 +11,7 @@ The command does the work, with ordinary code and no model. Do not convert files
 
     python3 "${CLAUDE_SKILL_DIR}/../../scripts/context.py" FOLDER
 
-It needs Python 3.10 or later. The first run downloads the packages that read documents, about 250 MB, into `~/.dot-context`.
+On Windows, use `python` or `py -3` if `python3` does not work. It needs Python 3.10 or later. The first run downloads the packages that read documents, about 250 MB, into `~/.dot-context`.
 
 A hook does this by itself when a session starts in a project with documents. Use the command for another folder, or if there is no `.context` folder yet.
 

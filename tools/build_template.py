@@ -24,7 +24,8 @@ def build(target):
     home.mkdir(parents=True)
     for name in GONE:
         shutil.rmtree(claude / "skills" / name, ignore_errors=True)
-    shutil.copy(BUNDLE / "run.py", home)
+    for name in ("run.py", "start.ps1", ".gitattributes"):
+        shutil.copy(BUNDLE / name, home)
     for part in sorted((BUNDLE / "parts").iterdir()):
         inside = home / "parts" / part.name
         shutil.copytree(part, inside, ignore=NOT_NEEDED)
@@ -40,7 +41,7 @@ def build(target):
     given = json.loads(settings.read_text(encoding="utf-8")) if settings.is_file() else {}
     hooks = json.loads((BUNDLE / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))["hooks"]
     for groups in hooks.values():
-        groups[0]["hooks"][0]["args"] = ["-B", "${CLAUDE_PROJECT_DIR}/.claude/hooks/context-engine/run.py"]
+        groups[0]["hooks"][0]["command"] = '. "${CLAUDE_PROJECT_DIR}/.claude/hooks/context-engine/start.ps1"'
     settings.write_text(json.dumps({**given, "hooks": hooks}, indent=2) + "\n", encoding="utf-8")
 
 

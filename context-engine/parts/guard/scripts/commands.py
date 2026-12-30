@@ -1,4 +1,5 @@
 """Answers /guard, /unguard and /approve. Only reached when a person types them."""
+import os
 import pathlib
 import re
 
@@ -34,6 +35,8 @@ class Command:
 
     def find(self, target):
         """(skills, None), (None, path of a folder or file) or a text that says what is wrong."""
+        if os.name == "nt":
+            target = target.replace("\\", "/")
         explicit = target in (".", "..") or target.startswith(("./", "../", "~")) or target.endswith("/")
         known = {u.key: u for u in skills.everything(self.cwd, self.project)}
         if not explicit:

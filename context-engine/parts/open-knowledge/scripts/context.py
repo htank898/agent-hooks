@@ -39,8 +39,16 @@ def ready():
     if done.is_file() and python.exists():
         return python
     folder.parent.mkdir(parents=True, exist_ok=True)
-    with open(folder.parent / "lock", "w") as lock:
-        if os.name != "nt":
+    with open(folder.parent / "lock", "a") as lock:
+        if os.name == "nt":
+            import msvcrt
+            while True:
+                try:
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+                    break
+                except OSError:  # it gives up after 10 seconds, and an install takes longer
+                    continue
+        else:
             import fcntl
             fcntl.flock(lock, fcntl.LOCK_EX)
         if done.is_file() and python.exists():

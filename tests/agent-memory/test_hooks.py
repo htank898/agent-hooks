@@ -27,7 +27,7 @@ class Space:
         done = subprocess.run([sys.executable, HOOK], capture_output=True, text=True,
                               input=json.dumps({"hook_event_name": kind, "session_id": session, "cwd": str(project), **event}),
                               env={**os.environ, "CLAUDE_PROJECT_DIR": str(project), "CLAUDE_PLUGIN_DATA": str(self.data),
-                                   "HOME": str(self.home), **(env or {})})
+                                   "HOME": str(self.home), "USERPROFILE": str(self.home), **(env or {})})
         assert (done.returncode, done.stderr) == (0, "")
         return done.stdout
 

@@ -3,6 +3,7 @@ import contextlib
 import hashlib
 import os
 import tempfile
+import time
 
 
 def digest(data):
@@ -34,10 +35,20 @@ def write(path, text):
         with os.fdopen(fd, "wb") as f:
             f.write(text.encode("utf-8", "surrogateescape"))
         os.chmod(temp, mode)
-        os.replace(temp, path)
+        _replace(temp, path)
     except BaseException:
         os.unlink(temp)
         raise
+
+
+def _replace(temp, path):
+    for left in range(20, -1, -1):
+        try:
+            return os.replace(temp, path)
+        except PermissionError:  # Windows, while another process reads it
+            if os.name != "nt" or not left:
+                raise
+            time.sleep(0.05)
 
 
 class Busy(Exception):
@@ -48,14 +59,14 @@ class Busy(Exception):
 def lock(folder):
     """Keep two runs from writing the same state. The system lets go of it if the run dies."""
     folder.mkdir(parents=True, exist_ok=True)
-    try:
-        import fcntl
-    except ImportError:  # Windows
-        yield
-        return
-    with open(folder / "lock", "w") as f:
+    with open(folder / "lock", "a") as f:
         try:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise Busy("another run is working on this folder.") from None
         yield

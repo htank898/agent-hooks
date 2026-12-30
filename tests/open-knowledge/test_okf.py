@@ -1,4 +1,5 @@
 """The context folder is a valid Open Knowledge Format 0.3 bundle. The section numbers are those of its SPEC.md."""
+import os
 import re
 import unittest
 from urllib.parse import unquote
@@ -19,7 +20,8 @@ class BundleTest(Base):
         return yaml.safe_load(front), body
 
     def test_every_file_follows_the_format(self):
-        (self.root / "suppliers" / 'odd: "name" #1 é.txt').write_text("x")
+        name = 'odd: "name" #1 é.txt' if os.name != "nt" else "odd 'name' #1 é.txt"
+        (self.root / "suppliers" / name).write_text("x")
         self.run_it()
         concepts = 0
         for path in self.context.rglob("*.md"):

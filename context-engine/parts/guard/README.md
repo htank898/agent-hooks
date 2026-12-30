@@ -98,6 +98,7 @@ It leaves out `.git`, `__pycache__`, `node_modules`, `.venv`, `venv`, `.DS_Store
 - The index page of a folder in `.context` shows how each document in it starts, or a description of it. It stays readable when only some files in that folder are denied or changed. Other pages there that sum up several folders can mention them too.
 - An agent with a shell can get around any hook. A listed file can still be read with a shell command, or turn up in a search of its folder.
 - Claude Code loads `CLAUDE.md` itself, so listing it does not keep it out. You are told that it changed.
+- On Windows, a change that keeps a file's size and time is not told. A skill or a file on guard is still blocked after one.
 - "Changed during this turn" does not say by whom. It can be Claude, you, a sync app, another session or a hook. Two sessions in one project share the record, so one can be told of changes made in the other.
 - A file that is changed and put back before the check is not told.
 - Skills built into Claude Code have no files to check, so they always work. Plugins loaded with `--plugin-dir`, skills from `--add-dir` folders outside the project, and skills preloaded into a subagent are not checked.

@@ -1,6 +1,11 @@
 """Build a small, made-up folder tree with real Word, Excel, PowerPoint and PDF files in it."""
+import functools
+import os
 import sys
 from pathlib import Path
+
+if os.name == "nt":  # the tests compare whole files, so their own line endings must not depend on the system
+    Path.write_text = functools.partialmethod(Path.write_text, newline="\n")
 
 
 def build(root):

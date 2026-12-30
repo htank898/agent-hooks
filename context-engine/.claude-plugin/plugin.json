@@ -24,14 +24,11 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Skill|Read|Grep|Write|Edit|NotebookEdit|Bash",
+        "matcher": "Skill|Read|Grep|Write|Edit|NotebookEdit|Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/run.py"
-            ],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/start.ps1\"",
             "timeout": 190,
             "onFailure": "block"
           }
@@ -43,10 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/run.py"
-            ],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/start.ps1\"",
             "timeout": 70,
             "onFailure": "block"
           }
@@ -58,10 +52,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/run.py"
-            ],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/start.ps1\"",
             "timeout": 680
           }
         ]
@@ -72,10 +63,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/run.py"
-            ],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/start.ps1\"",
             "timeout": 80
           }
         ]
@@ -86,10 +74,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/run.py"
-            ],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/start.ps1\"",
             "timeout": 210
           }
         ]
@@ -100,10 +85,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/run.py"
-            ],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/start.ps1\"",
             "timeout": 70
           }
         ]
@@ -114,10 +96,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/run.py"
-            ],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/start.ps1\"",
             "timeout": 130
           }
         ]
@@ -128,10 +107,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/run.py"
-            ],
+            "command": ". \"${CLAUDE_PLUGIN_ROOT}/start.ps1\"",
             "timeout": 20
           }
         ]

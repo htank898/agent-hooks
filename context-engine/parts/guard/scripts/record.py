@@ -42,16 +42,26 @@ def save(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     part = path.with_suffix(f".{os.getpid()}")
     part.write_text(json.dumps(value), encoding="utf-8")
-    part.replace(path)
+    for left in range(20, -1, -1):
+        try:
+            return part.replace(path)
+        except PermissionError:  # Windows, while another process reads it
+            if os.name != "nt" or not left:
+                raise
+            time.sleep(0.05)
 
 
 @contextlib.contextmanager
 def locked(project):
-    """Two sessions in one project take turns. Windows has no fcntl, so there the last one wins."""
+    """Two sessions in one project take turns."""
     path = path_for(project).with_suffix(".lock")
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w") as f:
-        with contextlib.suppress(ImportError):
+    with open(path, "a") as f:
+        if os.name == "nt":
+            import msvcrt
+            with contextlib.suppress(OSError):  # it gives up after 10 seconds
+                msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
+        else:
             import fcntl
             fcntl.flock(f, fcntl.LOCK_EX)
         yield

@@ -40,7 +40,7 @@ class Unit:
             for name in files:
                 if name not in IGNORED_FILES:
                     full = os.path.join(folder, name)
-                    found[os.path.relpath(full, self.path)] = digest(full)
+                    found[os.path.relpath(full, self.path).replace(os.sep, "/")] = digest(full)
         return found
 
 

@@ -28,6 +28,8 @@ class Blocked(Exception):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     raw = sys.stdin.buffer.read()
     if "CLAUDE_PLUGIN_ROOT" not in os.environ and plugin_is_on():
         return
@@ -131,7 +133,7 @@ def run(part, handler, raw, settings, name):
     if command[0] == "python3":
         command[0] = sys.executable
     env = {**os.environ, "CONTEXT_ENGINE": "1", "CONTEXT_ENGINE_SETTINGS": json.dumps(settings),
-           "PYTHONDONTWRITEBYTECODE": "1"}
+           "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1"}  # Windows would read and write another encoding
     if "CLAUDE_PLUGIN_ROOT" in env:  # not in a project's own copy, and the parts go by that
         env["CLAUDE_PLUGIN_ROOT"] = str(folder)
     if os.environ.get("CLAUDE_PLUGIN_DATA"):
@@ -140,7 +142,8 @@ def run(part, handler, raw, settings, name):
         env["CLAUDE_PLUGIN_DATA"] = str(data)
     if handler.get("async"):
         quiet = subprocess.DEVNULL
-        process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=quiet, stderr=quiet, env=env, start_new_session=True)
+        apart = {"creationflags": 0x08000200} if os.name == "nt" else {"start_new_session": True}  # no window, own group
+        process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=quiet, stderr=quiet, env=env, **apart)
         process.stdin.write(raw)
         process.stdin.close()
         return None
